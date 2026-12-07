@@ -1,9 +1,21 @@
+
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [],
+  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
-    extend: {},
+    extend: {
+      fontFamily: {
+        sans: ["Inter", "sans-serif"],
+      },
+      colors: {
+        dwello: {
+          primary: "#4F46E5",
+          secondary: "#7C3AED",
+          dark: "#111827",
+          light: "#F8FAFC",
+        },
+      },
+    },
   },
   plugins: [],
-}
-
+};
