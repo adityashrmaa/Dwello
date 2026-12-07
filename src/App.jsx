@@ -71,16 +71,16 @@ function App() {
   };
 
   const navigate = (next) => {
-    setPage(next);
-    setSelected(null);
-    setMobileMenu(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  setPage(next);
 
-  const toggleFavorite = (id) => {
-    setFavorites(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
-    notify(favorites.includes(id) ? "Removed from favourites" : "Added to favourites");
-  };
+  // Preserve the selected property when opening its detail page
+  if (next !== "property-detail") {
+    setSelected(null);
+  }
+
+  setMobileMenu(false);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
 
   const bookItem = (item, kind) => {
     if (!user) {
