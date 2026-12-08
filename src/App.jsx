@@ -76,6 +76,7 @@ function App() {
   const [serviceSearch, setServiceSearch] = useState("");
   const [serviceFilter, setServiceFilter] = useState("All");
   const [selectedService, setSelectedService] = useState(null);
+  const [editingListingId, setEditingListingId] = useState(null);
 
   // Advanced bill splitter state
   const [groups, setGroups] = useState(() => readStore("dwello-groups", initialGroups));
@@ -185,30 +186,124 @@ const bookItem = (item, kind) => {
     navigate("dashboard");
   };
 
-  const addListing = e => {
-    e.preventDefault();
+  
 
-    if (!listingForm.title || !listingForm.location || !listingForm.price) {
-      return notify("Please fill all required fields");
-    }
+const resetListingForm = () => {
+  setEditingListingId(null);
+  setListingForm({
+    title: "",
+    location: "",
+    price: "",
+    type: "Apartment",
+    image: ""
+  });
+};
 
-    setProperties(old => [
-      {
-        ...listingForm,
-        id: Date.now(),
-        price: Number(listingForm.price),
-        beds: 1,
-        rating: 5,
-        image: listingForm.image || "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900",
-        description: "New listing added through the Dwello partner portal."
-      },
-      ...old
-    ]);
+const addListing = e => {
+  e.preventDefault();
 
-    setListingForm({ title: "", location: "", price: "", type: "Apartment", image: "" });
-    notify("Your listing has been published!");
-    navigate("dashboard");
+  if (
+    !listingForm.title.trim() ||
+    !listingForm.location.trim() ||
+    !listingForm.price ||
+    Number(listingForm.price) <= 0
+  ) {
+    return notify("Please enter valid listing details");
+  }
+
+  const newListing = {
+    id: Date.now(),
+    ...listingForm,
+    price: Number(listingForm.price),
+    image: listingForm.image.trim() ||
+      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900",
+    beds: 1,
+    rating: 5,
+    available: true,
+    description: "New property listed on Dwello."
   };
+
+  setProperties(old => [newListing, ...old]);
+  resetListingForm();
+  notify("Property published successfully!");
+};
+
+const toggleListingAvailability = id => {
+  setProperties(old =>
+    old.map(property =>
+      String(property.id) === String(id)
+        ? { ...property, available: property.available === false }
+        : property
+    )
+  );
+
+  notify("Listing availability updated!");
+};
+
+const deleteListing = id => {
+  if (!window.confirm("Are you sure you want to delete this listing?")) {
+    return;
+  }
+
+  setProperties(old =>
+    old.filter(property => String(property.id) !== String(id))
+  );
+
+  if (String(editingListingId) === String(id)) {
+    resetListingForm();
+  }
+
+  notify("Listing deleted successfully!");
+};
+
+const startEditListing = property => {
+  setEditingListingId(property.id);
+
+  setListingForm({
+    title: property.title || "",
+    location: property.location || "",
+    price: String(property.price ?? ""),
+    type: property.type || "Apartment",
+    image: property.image || ""
+  });
+
+  document.getElementById("listing-form-section")
+    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+const updateListing = e => {
+  e.preventDefault();
+
+  if (editingListingId === null) return;
+
+  if (
+    !listingForm.title.trim() ||
+    !listingForm.location.trim() ||
+    !listingForm.price ||
+    Number(listingForm.price) <= 0
+  ) {
+    return notify("Please enter valid listing details");
+  }
+
+  setProperties(old =>
+    old.map(property =>
+      String(property.id) === String(editingListingId)
+        ? {
+            ...property,
+            ...listingForm,
+            price: Number(listingForm.price),
+            image: listingForm.image.trim() || property.image
+          }
+        : property
+    )
+  );
+
+  resetListingForm();
+  notify("Listing updated successfully!");
+};
+
+
+
 
   const filteredProperties = properties.filter(p => {
     const matchesSearch = `${p.title} ${p.location}`.toLowerCase().includes(search.toLowerCase());
@@ -1834,25 +1929,306 @@ const recentActivity = [
     );
   };
 
-  const ProviderPage = () => (
-    <main className="mx-auto max-w-4xl px-5 py-12">
-      <SectionTitle eyebrow="Partner portal" title="List your property on Dwello" subtitle="Property owners and providers can add a demo listing here. Listings are saved in this browser." />
-      <form onSubmit={addListing} className="rounded-2xl border border-gray-100 bg-white p-7 shadow-sm">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div><label className="text-sm font-semibold">Property title *</label><input required value={listingForm.title} onChange={e => setListingForm({ ...listingForm, title: e.target.value })} placeholder="e.g. 2 BHK furnished flat" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" /></div>
-          <div><label className="text-sm font-semibold">Location *</label><input required value={listingForm.location} onChange={e => setListingForm({ ...listingForm, location: e.target.value })} placeholder="e.g. Alpha 1, Greater Noida" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" /></div>
-          <div><label className="text-sm font-semibold">Monthly rent (₹) *</label><input required type="number" min="1" value={listingForm.price} onChange={e => setListingForm({ ...listingForm, price: e.target.value })} placeholder="15000" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" /></div>
-          <div><label className="text-sm font-semibold">Property type</label><select value={listingForm.type} onChange={e => setListingForm({ ...listingForm, type: e.target.value })} className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"><option>Apartment</option><option>PG</option><option>Studio</option></select></div>
-          <div className="sm:col-span-2"><label className="text-sm font-semibold">Image URL (optional)</label><input value={listingForm.image} onChange={e => setListingForm({ ...listingForm, image: e.target.value })} placeholder="https://example.com/property.jpg" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" /></div>
+  
+const ProviderPage = () => {
+  const myListings = properties;
+
+  const availableCount = myListings.filter(
+    item => item.available !== false
+  ).length;
+
+  const unavailableCount = myListings.length - availableCount;
+
+  const handleSubmit = e => {
+    if (editingListingId !== null) {
+      updateListing(e);
+    } else {
+      addListing(e);
+    }
+  };
+
+  return (
+    <main className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
+
+      <SectionTitle
+        eyebrow="Partner portal"
+        title="Manage your Dwello listings"
+        subtitle="Publish properties, manage availability and keep your listings updated."
+      />
+
+      {/* Statistics */}
+      <div className="mb-10 grid gap-5 sm:grid-cols-3">
+
+        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+          <p className="text-sm font-medium text-gray-500">Total Listings</p>
+          <h3 className="mt-3 text-3xl font-extrabold text-gray-900">
+            {myListings.length}
+          </h3>
         </div>
-        <Button type="submit" className="mt-6"><Plus className="mr-2 inline" size={17} />Publish listing</Button>
-      </form>
-      <div className="mt-8 rounded-2xl bg-indigo-50 p-6">
-        <h3 className="font-bold text-indigo-900">Partner benefits</h3>
-        <p className="mt-2 text-sm leading-6 text-indigo-800">Showcase your property to people looking for accommodation in Greater Noida. This is a frontend demo portal; real provider verification and listing moderation will be implemented with the backend.</p>
+
+        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+          <p className="text-sm font-medium text-gray-500">Available Listings</p>
+          <h3 className="mt-3 text-3xl font-extrabold text-green-600">
+            {availableCount}
+          </h3>
+        </div>
+
+        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+          <p className="text-sm font-medium text-gray-500">Unavailable Listings</p>
+          <h3 className="mt-3 text-3xl font-extrabold text-orange-600">
+            {unavailableCount}
+          </h3>
+        </div>
+
       </div>
+
+      {/* Add / Edit Form */}
+      <section
+        id="listing-form-section"
+      className="scroll-mt-24 rounded-2xl border border-gray-200 bg-white p-7 shadow-sm"
+      >
+
+        <h2 className="text-xl font-extrabold text-gray-900">
+          {editingListingId !== null ? "Edit Property" : "Publish a New Property"}
+        </h2>
+
+        <p className="mt-2 text-sm text-gray-500">
+          Add your property details below.
+        </p>
+
+        <form onSubmit={handleSubmit} className="mt-6">
+
+          <div className="grid gap-5 sm:grid-cols-2">
+
+            <div>
+              <label className="text-sm font-semibold">Property title *</label>
+              <input
+                required
+                value={listingForm.title}
+                onChange={e => setListingForm({ ...listingForm, title: e.target.value })}
+                placeholder="e.g. 2 BHK furnished flat"
+                className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-semibold">Location *</label>
+              <input
+                required
+                value={listingForm.location}
+                onChange={e => setListingForm({ ...listingForm, location: e.target.value })}
+                placeholder="e.g. Alpha 1, Greater Noida"
+                className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-semibold">Monthly rent (₹) *</label>
+              <input
+                required
+                type="number"
+                min="1"
+                value={listingForm.price}
+                onChange={e => setListingForm({ ...listingForm, price: e.target.value })}
+                placeholder="15000"
+                className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-semibold">Property type</label>
+              <select
+                value={listingForm.type}
+                onChange={e => setListingForm({ ...listingForm, type: e.target.value })}
+                className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"
+              >
+                <option>Apartment</option>
+                <option>PG</option>
+                <option>Studio</option>
+              </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="text-sm font-semibold">Image URL (optional)</label>
+              <input
+                value={listingForm.image}
+                onChange={e => setListingForm({ ...listingForm, image: e.target.value })}
+                placeholder="https://example.com/property.jpg"
+                className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"
+              />
+            </div>
+
+          </div>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+
+            <Button type="submit">
+              <Plus className="mr-2 inline" size={17} />
+              {editingListingId !== null ? "Save Changes" : "Publish Listing"}
+            </Button>
+
+            {editingListingId !== null && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setEditingListingId(null);
+                  setListingForm({
+                    title: "",
+                    location: "",
+                    price: "",
+                    type: "Apartment",
+                    image: ""
+                  });
+                }}
+              >
+                Cancel Edit
+              </Button>
+            )}
+
+          </div>
+        </form>
+      </section>
+
+      {/* My Listings */}
+      <section className="mt-12">
+
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-extrabold text-gray-900">My Listings</h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Manage all your published properties.
+            </p>
+          </div>
+
+          <span className="rounded-full bg-indigo-50 px-4 py-2 text-sm font-bold text-indigo-600">
+            {myListings.length} Properties
+          </span>
+        </div>
+
+        {myListings.length > 0 ? (
+
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+
+            {myListings.map(property => {
+
+              const isAvailable = property.available !== false;
+
+              return (
+                <article
+                  key={property.id}
+                  className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+                >
+
+                  <div className="relative">
+                    <img
+                      src={property.image}
+                      alt={property.title}
+                      className="h-48 w-full object-cover"
+                    />
+
+                    <span className={`absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-bold ${
+                      isAvailable
+                        ? "bg-green-100 text-green-700"
+                        : "bg-orange-100 text-orange-700"
+                    }`}>
+                      {isAvailable ? "Available" : "Unavailable"}
+                    </span>
+                  </div>
+
+                  <div className="p-5">
+
+                    <h3 className="text-lg font-bold text-gray-900">
+                      {property.title}
+                    </h3>
+
+                    <p className="mt-2 text-sm text-gray-500">
+                      {property.location}
+                    </p>
+
+                    <p className="mt-3 text-xl font-extrabold text-indigo-600">
+                      ₹{Number(property.price).toLocaleString("en-IN")}
+                      <span className="text-xs font-normal text-gray-400"> /month</span>
+                    </p>
+
+                    <p className="mt-1 text-xs text-gray-400">
+                      {property.type || "Apartment"}
+                    </p>
+
+                    
+
+<div className="mt-5 flex flex-wrap gap-2">
+
+  {/* Edit Listing */}
+  <button
+    type="button"
+    onClick={() => startEditListing(property)}
+    className="flex-1 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
+  >
+    Edit
+  </button>
+
+  {/* Toggle Availability */}
+  <button
+    type="button"
+    onClick={() => toggleListingAvailability(property.id)}
+    className="flex-1 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm font-semibold text-gray-700 hover:border-indigo-400"
+  >
+    {isAvailable ? "Mark Unavailable" : "Mark Available"}
+  </button>
+
+  {/* Delete Listing */}
+  <button
+    type="button"
+    onClick={() => deleteListing(property.id)}
+    className="w-full rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 hover:bg-red-100"
+  >
+    <Trash2 size={15} className="mr-2 inline" />
+    Delete Listing
+  </button>
+
+</div>
+
+
+
+                  </div>
+                </article>
+              );
+            })}
+
+          </div>
+
+        ) : (
+
+          <div className="rounded-2xl border border-gray-200 bg-white py-16 text-center">
+            <Home size={42} className="mx-auto text-gray-400" />
+            <h3 className="mt-4 text-lg font-bold text-gray-800">
+              No listings yet
+            </h3>
+            <p className="mt-2 text-sm text-gray-500">
+              Publish your first property using the form above.
+            </p>
+          </div>
+
+        )}
+
+      </section>
+
+      {/* Partner Benefits */}
+      <div className="mt-10 rounded-2xl bg-indigo-50 p-6">
+        <h3 className="font-bold text-indigo-900">Partner benefits</h3>
+        <p className="mt-2 text-sm leading-6 text-indigo-800">
+          Showcase your property to people looking for accommodation.
+          Manage your listings and availability directly through Dwello.
+          This is a frontend demo portal; real provider verification and
+          listing moderation will be implemented with the backend.
+        </p>
+      </div>
+
     </main>
   );
+};
+
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
