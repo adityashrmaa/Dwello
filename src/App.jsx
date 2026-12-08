@@ -70,6 +70,12 @@ function App() {
   const [expenses, setExpenses] = useState(() => readStore("dwello-expenses", []));
   const [requests, setRequests] = useState(() => readStore("dwello-requests", []));
   const [user, setUser] = useState(() => readStore("dwello-user", null));
+  const [applianceSearch, setApplianceSearch] = useState("");
+  const [applianceFilter, setApplianceFilter] = useState("All");
+  const [selectedAppliance, setSelectedAppliance] = useState(null);
+  const [serviceSearch, setServiceSearch] = useState("");
+  const [serviceFilter, setServiceFilter] = useState("All");
+  const [selectedService, setSelectedService] = useState(null);
 
   // Advanced bill splitter state
   const [groups, setGroups] = useState(() => readStore("dwello-groups", initialGroups));
@@ -127,27 +133,46 @@ function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const bookItem = (item, kind) => {
-    if (!user) {
-      setAuthMode("login");
-      navigate("auth");
-      notify("Please log in to continue");
-      return;
-    }
+  
+const bookItem = (item, kind) => {
+  if (!user) {
+    setAuthMode("login");
+    navigate("auth");
+    notify("Please log in to continue");
+    return;
+  }
 
-    setBookings(old => [
+  if (kind === "Property visit") {
+    setRequests(old => [
       {
         id: Date.now(),
         title: item.title || item.name,
-        kind,
+        kind: "Property Visit",
+        location: item.location || "",
+        price: item.price || 0,
         date: new Date().toLocaleDateString(),
-        status: "Pending"
+        status: "Pending",
       },
-      ...old
+      ...old,
     ]);
 
-    notify("Your request has been submitted!");
-  };
+    notify("Your property visit request has been submitted!");
+    return;
+  }
+
+  setBookings(old => [
+    {
+      id: Date.now(),
+      title: item.title || item.name,
+      kind,
+      date: new Date().toLocaleDateString(),
+      status: "Pending",
+    },
+    ...old,
+  ]);
+
+  notify("Your request has been submitted!");
+};
 
   const handleAuth = e => {
     e.preventDefault();
@@ -550,44 +575,103 @@ function App() {
     </article>
   );
 
-  const ApplianceCard = ({ item }) => (
-    <article className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-      <img src={item.image} alt={item.name} className="h-48 w-full object-cover" />
-      <div className="p-5">
-        <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">{item.category}</p>
-        <h3 className="mt-2 font-bold">{item.name}</h3>
-        <p className="mt-1 text-sm text-gray-500">{item.description}</p>
-        <div className="mt-5 flex items-center justify-between">
-          <p className="text-xl font-extrabold text-indigo-600">
-            ₹{item.price}<span className="text-xs font-normal text-gray-400">/month</span>
-          </p>
-          <Button onClick={() => bookItem(item, "Appliance rental")}>Rent now</Button>
-        </div>
+  
+const ApplianceCard = ({ item }) => (
+  <article className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+    <img
+      src={item.image}
+      alt={item.name}
+      className="h-48 w-full object-cover"
+    />
+
+    <div className="p-5">
+      <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+        {item.category}
+      </p>
+
+      <h3 className="mt-2 font-bold text-gray-900">{item.name}</h3>
+
+      <p className="mt-1 text-sm text-gray-500">{item.description}</p>
+
+      <p className="mt-5 text-xl font-extrabold text-indigo-600">
+        ₹{item.price}
+        <span className="text-xs font-normal text-gray-400"> /month</span>
+      </p>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button
+          onClick={() => {
+            setSelectedAppliance(item);
+            navigate("appliance-detail");
+          }}
+          className="flex-1"
+        >
+          View details
+        </Button>
+
+        <Button
+          onClick={() => bookItem(item, "Appliance rental")}
+          className="flex-1"
+        >
+          Rent now
+        </Button>
+      </div>
+    </div>
+  </article>
+);
+
+
+  
+const ServiceCard = ({ item }) => {
+  const Icon = item.icon;
+
+  return (
+    <article className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+        <Icon size={24} />
+      </div>
+
+      <div className="mt-5 flex items-center justify-between gap-3">
+        <h3 className="font-bold text-gray-900">{item.name}</h3>
+        <span className="flex items-center gap-1 text-sm font-semibold text-gray-700">
+          <Star size={14} className="fill-yellow-400 text-yellow-400" />
+          {item.rating}
+        </span>
+      </div>
+
+      <p className="mt-2 text-sm leading-6 text-gray-500">
+        {item.description}
+      </p>
+
+      <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4">
+        <p className="font-extrabold text-indigo-600">
+          From ₹{item.price}
+        </p>
+        <span className="text-xs text-gray-400">{item.category}</span>
+      </div>
+
+      <div className="mt-4 flex gap-2">
+        <Button
+          onClick={() => {
+            setSelectedService(item);
+            navigate("service-detail");
+          }}
+          className="flex-1"
+        >
+          View Details
+        </Button>
+
+        <Button
+          onClick={() => bookItem(item, "Service booking")}
+          className="flex-1"
+        >
+          Hire Now
+        </Button>
       </div>
     </article>
   );
+};
 
-  const ServiceCard = ({ item }) => {
-    const Icon = item.icon;
-    return (
-      <article className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
-          <Icon size={24} />
-        </div>
-        <div className="mt-5 flex items-center justify-between">
-          <h3 className="font-bold">{item.name}</h3>
-          <span className="flex items-center gap-1 text-sm">
-            <Star size={14} className="fill-yellow-400 text-yellow-400" />{item.rating}
-          </span>
-        </div>
-        <p className="mt-2 text-sm leading-6 text-gray-500">{item.description}</p>
-        <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4">
-          <p className="font-extrabold text-indigo-600">From ₹{item.price}</p>
-          <Button onClick={() => bookItem(item, "Service booking")}>Book now</Button>
-        </div>
-      </article>
-    );
-  };
 
   const HomePage = () => (
     <>
@@ -748,35 +832,346 @@ function App() {
     </main>
   ) : <Empty title="No property selected" text="Choose a property to view its details." />;
 
-  const AppliancesPage = () => (
+  
+const AppliancesPage = () => {
+  const categories = [
+    "All",
+    ...new Set(appliances.map(item => item.category))
+  ];
+
+  const filteredAppliances = appliances.filter(item => {
+    const matchesSearch =
+      item.name.toLowerCase().includes(applianceSearch.toLowerCase()) ||
+      item.description.toLowerCase().includes(applianceSearch.toLowerCase());
+
+    const matchesCategory =
+      applianceFilter === "All" || item.category === applianceFilter;
+
+    return matchesSearch && matchesCategory;
+  });
+
+  return (
     <main className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
-      <SectionTitle eyebrow="Appliance rentals" title="Set up your home, affordably." subtitle="Rent essential appliances with flexible monthly plans. Prices shown are sample demo rates." />
+
+      <SectionTitle
+        eyebrow="Appliance rentals"
+        title="Set up your home, affordably."
+        subtitle="Find and rent essential home appliances with flexible monthly plans."
+      />
+
       <div className="mb-8 grid gap-4 rounded-2xl bg-indigo-50 p-6 sm:grid-cols-3">
-        <div><Refrigerator className="text-indigo-600" /><p className="mt-3 font-bold">No heavy investment</p><p className="mt-1 text-xs text-gray-500">Pay monthly instead of buying.</p></div>
-        <div><ShieldCheck className="text-indigo-600" /><p className="mt-3 font-bold">Convenient rental</p><p className="mt-1 text-xs text-gray-500">Request appliances from one place.</p></div>
-        <div><CheckCircle2 className="text-indigo-600" /><p className="mt-3 font-bold">Simple process</p><p className="mt-1 text-xs text-gray-500">Submit a request in a few clicks.</p></div>
+        <div>
+          <Refrigerator className="text-indigo-600" />
+          <p className="mt-3 font-bold">No heavy investment</p>
+          <p className="mt-1 text-xs text-gray-600">Pay monthly instead of buying.</p>
+        </div>
+
+        <div>
+          <ShieldCheck className="text-indigo-600" />
+          <p className="mt-3 font-bold">Convenient rental</p>
+          <p className="mt-1 text-xs text-gray-600">Choose appliances easily.</p>
+        </div>
+
+        <div>
+          <CheckCircle2 className="text-indigo-600" />
+          <p className="mt-3 font-bold">Simple process</p>
+          <p className="mt-1 text-xs text-gray-600">Submit a rental request in a few clicks.</p>
+        </div>
       </div>
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {appliances.map(item => <ApplianceCard key={item.id} item={item} />)}
+
+      {/* Search */}
+      <div className="mb-6">
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+
+          <input
+            type="text"
+            value={applianceSearch}
+            onChange={e => setApplianceSearch(e.target.value)}
+            placeholder="Search refrigerators, ACs, washing machines..."
+            className="w-full rounded-xl border border-gray-200 bg-white py-4 pl-12 pr-4 text-gray-900 shadow-sm"
+          />
+        </div>
       </div>
+
+      {/* Category filters */}
+      <div className="mb-8 flex flex-wrap gap-3">
+        {categories.map(category => (
+          <button
+            key={category}
+            onClick={() => setApplianceFilter(category)}
+            className={`rounded-full px-5 py-2 text-sm font-semibold transition ${
+              applianceFilter === category
+                ? "bg-indigo-600 text-white"
+                : "border border-gray-200 bg-white text-gray-700 hover:bg-indigo-50"
+            }`}
+          >
+            {category}
+          </button>
+        ))}
+      </div>
+
+      {/* Results */}
+      <div className="mb-5 flex items-center justify-between">
+        <h2 className="text-xl font-bold text-gray-900">
+          Available appliances
+        </h2>
+        <span className="text-sm text-gray-500">
+          {filteredAppliances.length} results
+        </span>
+      </div>
+
+      {filteredAppliances.length > 0 ? (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {filteredAppliances.map(item => (
+            <ApplianceCard key={item.id} item={item} />
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-2xl bg-white p-12 text-center shadow-sm">
+          <Search className="mx-auto mb-4 text-gray-400" size={40} />
+          <h3 className="text-lg font-bold text-gray-900">
+            No appliances found
+          </h3>
+          <p className="mt-2 text-sm text-gray-500">
+            Try another search or category.
+          </p>
+          <button
+            onClick={() => {
+              setApplianceSearch("");
+              setApplianceFilter("All");
+            }}
+            className="mt-4 font-semibold text-indigo-600"
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
     </main>
   );
+};
 
-  const ServicesPage = () => (
+const ApplianceDetailPage = () => selectedAppliance ? (
+  <main className="mx-auto max-w-6xl px-5 py-12">
+
+    <button
+      onClick={() => navigate("appliances")}
+      className="mb-6 font-semibold text-indigo-600"
+    >
+      ← Back to appliances
+    </button>
+
+    <div className="grid gap-8 md:grid-cols-2">
+
+      <img
+        src={selectedAppliance.image}
+        alt={selectedAppliance.name}
+        className="h-80 w-full rounded-3xl object-cover"
+      />
+
+      <div>
+        <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-600">
+          {selectedAppliance.category}
+        </span>
+
+        <h1 className="mt-4 text-3xl font-extrabold text-gray-900">
+          {selectedAppliance.name}
+        </h1>
+
+        <p className="mt-4 leading-7 text-gray-600">
+          {selectedAppliance.description}
+        </p>
+
+        <p className="mt-6 text-3xl font-extrabold text-indigo-600">
+          ₹{selectedAppliance.price}
+          <span className="text-sm font-normal text-gray-400"> / month</span>
+        </p>
+
+        <div className="mt-6 rounded-xl bg-indigo-50 p-4">
+          <p className="font-semibold text-gray-900">Rental information</p>
+          <p className="mt-2 text-sm text-gray-600">
+            Submit a rental request to enquire about availability and delivery.
+          </p>
+        </div>
+
+        <Button
+          onClick={() => bookItem(selectedAppliance, "Appliance rental")}
+          className="mt-8 w-full sm:w-auto"
+        >
+          Rent this appliance
+        </Button>
+      </div>
+    </div>
+  </main>
+) : (
+  <Empty
+    title="No appliance selected"
+    text="Choose an appliance to view its details."
+  />
+);
+
+const ServiceDetailPage = () => selectedService ? (
+  <main className="mx-auto max-w-6xl px-5 py-12">
+    <button
+      onClick={() => navigate("services")}
+      className="mb-6 font-semibold text-indigo-600"
+    >
+      ← Back to services
+    </button>
+
+    <div className="grid gap-8 md:grid-cols-2">
+      <div className="flex min-h-80 items-center justify-center rounded-3xl bg-indigo-50">
+        {(() => {
+          const Icon = selectedService.icon;
+          return <Icon size={110} className="text-indigo-500" />;
+        })()}
+      </div>
+
+      <div>
+        <span className="rounded-full bg-purple-50 px-3 py-1 text-xs font-bold text-purple-700">
+          {selectedService.category}
+        </span>
+
+        <h1 className="mt-4 text-3xl font-extrabold text-gray-900">
+          {selectedService.name}
+        </h1>
+
+        <div className="mt-3 flex items-center gap-2 text-sm text-gray-600">
+          <Star size={17} className="fill-yellow-400 text-yellow-400" />
+          <span className="font-bold">{selectedService.rating}</span>
+          <span>Customer rating</span>
+        </div>
+
+        <p className="mt-5 leading-7 text-gray-600">
+          {selectedService.description}
+        </p>
+
+        <p className="mt-7 text-3xl font-extrabold text-indigo-600">
+          ₹{selectedService.price}
+          <span className="text-sm font-normal text-gray-400">
+            {" "} / starting price
+          </span>
+        </p>
+
+        <div className="mt-7 rounded-xl bg-purple-50 p-5">
+          <p className="font-semibold text-gray-900">
+            About this service
+          </p>
+          <p className="mt-2 text-sm leading-6 text-gray-600">
+            Submit a service request to enquire about availability,
+            pricing and scheduling with a local professional.
+          </p>
+        </div>
+
+        <Button
+          onClick={() => bookItem(selectedService, "Service booking")}
+          className="mt-8 w-full sm:w-auto"
+        >
+          Request this service
+        </Button>
+      </div>
+    </div>
+  </main>
+) : (
+  <Empty
+    title="No service selected"
+    text="Choose a service to view its details."
+  />
+);
+
+
+  
+const ServicesPage = () => {
+  const categories = ["All", ...new Set(services.map(item => item.category))];
+
+  const filteredServices = services.filter(item => {
+    const matchesSearch =
+      item.name.toLowerCase().includes(serviceSearch.toLowerCase()) ||
+      item.description.toLowerCase().includes(serviceSearch.toLowerCase()) ||
+      item.category.toLowerCase().includes(serviceSearch.toLowerCase());
+
+    const matchesCategory =
+      serviceFilter === "All" || item.category === serviceFilter;
+
+    return matchesSearch && matchesCategory;
+  });
+
+  return (
     <main className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
-      <SectionTitle eyebrow="Local services" title="A little help goes a long way." subtitle="Find local professionals for your everyday household needs." />
+      <SectionTitle
+        eyebrow="Local services"
+        title="A little help goes a long way."
+        subtitle="Find trusted professionals for your everyday household needs."
+      />
+
       <div className="mb-8 flex flex-wrap gap-3">
         {["Verified providers", "Easy booking requests", "Convenient services"].map(x => (
-          <span key={x} className="rounded-full bg-green-50 px-4 py-2 text-xs font-semibold text-green-700">
-            <CheckCircle2 className="mr-1 inline" size={14} />{x}
+          <span
+            key={x}
+            className="rounded-full bg-purple-50 px-4 py-2 text-xs font-semibold text-purple-700"
+          >
+            <CheckCircle2 className="mr-1 inline" size={14} />
+            {x}
           </span>
         ))}
       </div>
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {services.map(item => <ServiceCard key={item.id} item={item} />)}
+
+      <div className="mb-7">
+        <input
+          type="text"
+          value={serviceSearch}
+          onChange={e => setServiceSearch(e.target.value)}
+          placeholder="Search cooks, cleaners, electricians..."
+          className="w-full rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-sm"
+        />
       </div>
+
+      <div className="mb-8 flex flex-wrap gap-3">
+        {categories.map(category => (
+          <button
+            key={category}
+            onClick={() => setServiceFilter(category)}
+            className={`rounded-full px-5 py-2.5 text-sm font-semibold transition ${
+              serviceFilter === category
+                ? "bg-indigo-500 text-white shadow-sm"
+                : "border border-gray-200 bg-white text-gray-600 hover:bg-indigo-50"
+            }`}
+          >
+            {category}
+          </button>
+        ))}
+      </div>
+
+      {filteredServices.length > 0 ? (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredServices.map(item => (
+            <ServiceCard key={item.id} item={item} />
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-gray-200 bg-white py-16 text-center">
+          <Sparkles size={38} className="mx-auto text-gray-400" />
+          <h3 className="mt-4 text-lg font-bold text-gray-800">
+            No services found
+          </h3>
+          <p className="mt-2 text-sm text-gray-500">
+            Try another search or category.
+          </p>
+          <button
+            onClick={() => {
+              setServiceSearch("");
+              setServiceFilter("All");
+            }}
+            className="mt-5 font-semibold text-indigo-600"
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
     </main>
   );
+};
+
 
   // --------------------------------------------------
   // ADVANCED BILL SPLITTER PAGE
@@ -1261,29 +1656,48 @@ function App() {
 
   const DashboardPage = () => {
     const savedProperties = properties.filter(p => favorites.includes(p.id));
-    const pendingBookings = bookings.filter(item => (item.status || "Pending") === "Pending");
+    const pendingBookings = bookings.filter(
+  item => (item.status || "Pending") === "Pending"
+);
 
-    const recentActivity = [
-      ...bookings.map(item => ({
-        id: `booking-${item.id}`,
-        title: item.title,
-        description: `${item.kind} · ${item.date}`,
-        type: "booking",
-        timestamp: Number(item.id) || 0
-      })),
-      ...expenses.map(item => ({
-        id: `expense-${item.id}`,
-        title: item.title,
-        description: `Expense added · Paid by ${item.paidBy}`,
-        type: "expense",
-        timestamp: Number(item.id) || 0
-      }))
-    ].sort((a, b) => b.timestamp - a.timestamp).slice(0, 5);
+const pendingVisitRequests = requests.filter(
+  item => (item.status || "Pending") === "Pending"
+);
+
+const totalPendingRequests = pendingBookings.length + pendingVisitRequests.length;
+
+   
+const recentActivity = [
+  ...bookings.map(item => ({
+    id: `booking-${item.id}`,
+    title: item.title,
+    description: `${item.kind} · ${item.date}`,
+    type: "booking",
+    timestamp: Number(item.id) || 0
+  })),
+
+  ...requests.map(item => ({
+    id: `visit-${item.id}`,
+    title: item.title,
+    description: `Property visit requested · ${item.date}`,
+    type: "visit",
+    timestamp: Number(item.id) || 0
+  })),
+
+  ...expenses.map(item => ({
+    id: `expense-${item.id}`,
+    title: item.title,
+    description: `Expense added · Paid by ${item.paidBy}`,
+    type: "expense",
+    timestamp: Number(item.id) || 0
+  }))
+].sort((a, b) => b.timestamp - a.timestamp).slice(0, 5);
+
 
     const dashboardStats = [
       { label: "Saved properties", value: favorites.length, icon: Heart, color: "bg-pink-50 text-pink-600" },
       { label: "Total bookings", value: bookings.length, icon: CalendarDays, color: "bg-indigo-50 text-indigo-600" },
-      { label: "Pending requests", value: pendingBookings.length, icon: Wallet, color: "bg-amber-50 text-amber-600" },
+      { label: "Pending requests", value: totalPendingRequests, icon: Wallet, color: "bg-amber-50 text-amber-600" },
       { label: "Household expenses", value: money(totalExpenses), icon: IndianRupee, color: "bg-emerald-50 text-emerald-600" }
     ];
 
@@ -1491,7 +1905,9 @@ function App() {
 {page === "properties" && PropertiesPage()}
 {page === "property-detail" && PropertyDetailPage()}
 {page === "appliances" && AppliancesPage()}
+{page === "appliance-detail" && ApplianceDetailPage()}
 {page === "services" && ServicesPage()}
+{page === "service-detail" && ServiceDetailPage()}
 {page === "bills" && BillsPage()}
 {page === "auth" && AuthPage()}
 {page === "dashboard" && (user ? DashboardPage() : AuthPage())}
