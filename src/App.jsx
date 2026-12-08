@@ -2,19 +2,20 @@
 import { useEffect, useState } from "react";
 import {
   Home, Search, MapPin, Heart, Menu, X, Sofa, Wrench, Users,
-  Building2, User, LogOut, Plus, Minus, Trash2, ArrowRight,
-  Star, ShieldCheck, CheckCircle2, Wallet, LayoutDashboard,
+  Building2, User, LogOut, Plus, Trash2, ArrowRight, Star,
+  ShieldCheck, CheckCircle2, Wallet, CalendarDays, IndianRupee,
   KeyRound, Refrigerator, WashingMachine, AirVent, Sparkles,
-  ChevronRight, Phone, Mail, CalendarDays, IndianRupee
+  ChevronRight, Phone, Mail, ArrowDownUp, Receipt, UserPlus,
+  CircleDollarSign, Handshake, LayoutDashboard
 } from "lucide-react";
 
 const initialProperties = [
   { id: 1, title: "Modern 2 BHK Apartment", location: "Alpha 1, Greater Noida", type: "Apartment", price: 15000, beds: 2, rating: 4.8, image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900", description: "Beautiful furnished apartment with spacious rooms, modular kitchen and excellent connectivity." },
   { id: 2, title: "Premium Boys PG", location: "Knowledge Park 3, Greater Noida", type: "PG", price: 7500, beds: 1, rating: 4.7, image: "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=900", description: "Comfortable PG accommodation with Wi-Fi, meals and housekeeping facilities." },
   { id: 3, title: "Cozy Studio Apartment", location: "Pari Chowk, Greater Noida", type: "Studio", price: 11000, beds: 1, rating: 4.9, image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900", description: "A modern studio apartment perfect for students and working professionals." },
-  { id: 4, title: "Spacious Family Flat", location: "Sector  Alpha 2, Greater Noida", type: "Apartment", price: 18000, beds: 3, rating: 4.6, image: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=900", description: "Spacious family home with balcony, parking and nearby markets." },
+  { id: 4, title: "Spacious Family Flat", location: "Sector Alpha 2, Greater Noida", type: "Apartment", price: 18000, beds: 3, rating: 4.6, image: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=900", description: "Spacious family home with balcony, parking and nearby markets." },
   { id: 5, title: "Affordable Student PG", location: "Knowledge Park 2, Greater Noida", type: "PG", price: 6500, beds: 1, rating: 4.5, image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=900", description: "Budget-friendly student accommodation near colleges and public transport." },
-  { id: 6, title: "Premium Furnished Flat", location: "Sector  Beta, Greater Noida", type: "Apartment", price: 20000, beds: 2, rating: 4.9, image: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=900", description: "Fully furnished apartment with modern interiors and premium amenities." }
+  { id: 6, title: "Premium Furnished Flat", location: "Sector Beta, Greater Noida", type: "Apartment", price: 20000, beds: 2, rating: 4.9, image: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=900", description: "Fully furnished apartment with modern interiors and premium amenities." }
 ];
 
 const appliances = [
@@ -33,6 +34,19 @@ const services = [
   { id: 6, name: "AC Service", category: "Repair", price: 599, rating: 4.9, icon: AirVent, description: "AC inspection, cleaning and servicing." }
 ];
 
+const initialGroups = [
+  {
+    id: "group-home",
+    name: "My Flat",
+    members: [
+      { id: "member-me", name: "Me" },
+      { id: "member-1", name: "Roommate 1" },
+      { id: "member-2", name: "Roommate 2" },
+      { id: "member-3", name: "Roommate 3" }
+    ]
+  }
+];
+
 const readStore = (key, fallback) => {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? fallback;
@@ -41,22 +55,56 @@ const readStore = (key, fallback) => {
   }
 };
 
+const money = value =>
+  `₹${Number(value || 0).toLocaleString("en-IN", {
+    maximumFractionDigits: 2
+  })}`;
+
 function App() {
   const [page, setPage] = useState("home");
   const [mobileMenu, setMobileMenu] = useState(false);
+
   const [properties, setProperties] = useState(() => readStore("dwello-properties", initialProperties));
   const [favorites, setFavorites] = useState(() => readStore("dwello-favorites", []));
   const [bookings, setBookings] = useState(() => readStore("dwello-bookings", []));
   const [expenses, setExpenses] = useState(() => readStore("dwello-expenses", []));
   const [requests, setRequests] = useState(() => readStore("dwello-requests", []));
   const [user, setUser] = useState(() => readStore("dwello-user", null));
+
+  // Advanced bill splitter state
+  const [groups, setGroups] = useState(() => readStore("dwello-groups", initialGroups));
+  const [settlements, setSettlements] = useState(() => readStore("dwello-settlements", []));
+  const [selectedGroupId, setSelectedGroupId] = useState(() => {
+    const saved = readStore("dwello-groups", initialGroups);
+    return saved[0]?.id || "group-home";
+  });
+
+  const [groupForm, setGroupForm] = useState("");
+  const [memberForm, setMemberForm] = useState("");
+  const [showGroupForm, setShowGroupForm] = useState(false);
+  const [showMemberForm, setShowMemberForm] = useState(false);
+
+  const [expenseForm, setExpenseForm] = useState({
+    title: "",
+    amount: "",
+    paidBy: "member-me",
+    splitBetween: ["member-me", "member-1", "member-2", "member-3"]
+  });
+
+  const [settlementForm, setSettlementForm] = useState({
+    from: "",
+    to: "",
+    amount: ""
+  });
+
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [selected, setSelected] = useState(null);
   const [notice, setNotice] = useState("");
   const [authMode, setAuthMode] = useState("login");
-  const [expenseForm, setExpenseForm] = useState({ title: "", amount: "", paidBy: "Me", split: "3" });
-  const [listingForm, setListingForm] = useState({ title: "", location: "", price: "", type: "Apartment", image: "" });
+  const [listingForm, setListingForm] = useState({
+    title: "", location: "", price: "", type: "Apartment", image: ""
+  });
 
   useEffect(() => localStorage.setItem("dwello-properties", JSON.stringify(properties)), [properties]);
   useEffect(() => localStorage.setItem("dwello-favorites", JSON.stringify(favorites)), [favorites]);
@@ -64,19 +112,17 @@ function App() {
   useEffect(() => localStorage.setItem("dwello-expenses", JSON.stringify(expenses)), [expenses]);
   useEffect(() => localStorage.setItem("dwello-requests", JSON.stringify(requests)), [requests]);
   useEffect(() => localStorage.setItem("dwello-user", JSON.stringify(user)), [user]);
+  useEffect(() => localStorage.setItem("dwello-groups", JSON.stringify(groups)), [groups]);
+  useEffect(() => localStorage.setItem("dwello-settlements", JSON.stringify(settlements)), [settlements]);
 
-  const notify = (message) => {
+  const notify = message => {
     setNotice(message);
     setTimeout(() => setNotice(""), 2800);
   };
 
-  const navigate = (next) => {
+  const navigate = next => {
     setPage(next);
-
-    if (next !== "property-detail") {
-      setSelected(null);
-    }
-
+    if (next !== "property-detail") setSelected(null);
     setMobileMenu(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -103,7 +149,7 @@ function App() {
     notify("Your request has been submitted!");
   };
 
-  const handleAuth = (e) => {
+  const handleAuth = e => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const name = data.get("name") || "Dwello User";
@@ -114,27 +160,7 @@ function App() {
     navigate("dashboard");
   };
 
-  const addExpense = (e) => {
-    e.preventDefault();
-
-    if (!expenseForm.title || Number(expenseForm.amount) <= 0) {
-      return notify("Enter valid expense details");
-    }
-
-    setExpenses(old => [
-      ...old,
-      {
-        ...expenseForm,
-        id: Date.now(),
-        amount: Number(expenseForm.amount)
-      }
-    ]);
-
-    setExpenseForm({ title: "", amount: "", paidBy: "Me", split: "3" });
-    notify("Expense added successfully");
-  };
-
-  const addListing = (e) => {
+  const addListing = e => {
     e.preventDefault();
 
     if (!listingForm.title || !listingForm.location || !listingForm.price) {
@@ -165,14 +191,293 @@ function App() {
     return matchesSearch && matchesType;
   });
 
-  const totalExpenses = expenses.reduce((sum, item) => sum + Number(item.amount), 0);
+  const totalExpenses = expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
-  const toggleFavorite = (id) => {
+  const toggleFavorite = id => {
     setFavorites(old =>
       old.includes(id) ? old.filter(item => item !== id) : [...old, id]
     );
     notify(favorites.includes(id) ? "Removed from saved homes" : "Added to saved homes");
   };
+
+  // --------------------------------------------------
+  // ADVANCED BILL SPLITTER LOGIC
+  // --------------------------------------------------
+
+  const activeGroup = groups.find(group => group.id === selectedGroupId) || groups[0];
+
+  const createGroup = e => {
+    e.preventDefault();
+
+    const name = groupForm.trim();
+    if (!name) return notify("Enter a group name");
+
+    const group = {
+      id: `group-${Date.now()}`,
+      name,
+      members: [
+        { id: `member-${Date.now()}`, name: user?.name || "Me" }
+      ]
+    };
+
+    setGroups(old => [...old, group]);
+    setSelectedGroupId(group.id);
+    setExpenseForm({
+      title: "",
+      amount: "",
+      paidBy: group.members[0].id,
+      splitBetween: [group.members[0].id]
+    });
+    setGroupForm("");
+    setShowGroupForm(false);
+    notify("Household group created!");
+  };
+
+  const addMember = e => {
+    e.preventDefault();
+
+    const name = memberForm.trim();
+    if (!name || !activeGroup) return notify("Enter a member name");
+
+    if (activeGroup.members.some(member => member.name.toLowerCase() === name.toLowerCase())) {
+      return notify("This member already exists");
+    }
+
+    const member = {
+      id: `member-${Date.now()}`,
+      name
+    };
+
+    setGroups(old => old.map(group =>
+      group.id === activeGroup.id
+        ? { ...group, members: [...group.members, member] }
+        : group
+    ));
+
+    setExpenseForm(old => ({
+      ...old,
+      splitBetween: [...old.splitBetween, member.id]
+    }));
+
+    setMemberForm("");
+    setShowMemberForm(false);
+    notify(`${name} added to the group`);
+  };
+
+  const changeGroup = id => {
+    const group = groups.find(item => item.id === id);
+    setSelectedGroupId(id);
+
+    setExpenseForm({
+      title: "",
+      amount: "",
+      paidBy: group?.members[0]?.id || "",
+      splitBetween: group?.members.map(member => member.id) || []
+    });
+  };
+
+  const toggleSplitMember = id => {
+    setExpenseForm(old => ({
+      ...old,
+      splitBetween: old.splitBetween.includes(id)
+        ? old.splitBetween.filter(memberId => memberId !== id)
+        : [...old.splitBetween, id]
+    }));
+  };
+
+  const addExpense = e => {
+    e.preventDefault();
+
+    if (!activeGroup) return notify("Create a group first");
+    if (!expenseForm.title.trim() || Number(expenseForm.amount) <= 0) {
+      return notify("Enter valid expense details");
+    }
+    if (!expenseForm.paidBy) return notify("Select who paid");
+    if (!expenseForm.splitBetween.length) return notify("Select at least one member to split");
+
+    const expense = {
+      id: Date.now(),
+      groupId: activeGroup.id,
+      title: expenseForm.title.trim(),
+      amount: Number(expenseForm.amount),
+      paidBy: activeGroup.members.find(m => m.id === expenseForm.paidBy)?.name || "Unknown",
+      paidById: expenseForm.paidBy,
+      splitBetween: expenseForm.splitBetween,
+      split: String(expenseForm.splitBetween.length),
+      date: new Date().toLocaleDateString()
+    };
+
+    setExpenses(old => [...old, expense]);
+
+    setExpenseForm(old => ({
+      ...old,
+      title: "",
+      amount: "",
+      splitBetween: activeGroup.members.map(member => member.id)
+    }));
+
+    notify("Expense added successfully!");
+  };
+
+  // Calculate net balances for the selected group.
+  // Positive balance = person should receive money.
+  // Negative balance = person owes money.
+  const calculateBalances = () => {
+    if (!activeGroup) return [];
+
+    const balances = activeGroup.members.map(member => ({
+      ...member,
+      paid: 0,
+      share: 0,
+      balance: 0
+    }));
+
+    const findBalance = id => balances.find(person => person.id === id);
+
+    expenses.forEach(expense => {
+      let participantIds = [];
+      let payerId = expense.paidById;
+
+      if (expense.groupId) {
+        if (expense.groupId !== activeGroup.id) return;
+        participantIds = expense.splitBetween || [];
+      } else {
+        // Compatibility with expenses saved by the earlier Bill Splitter.
+        if (activeGroup.id !== groups[0]?.id) return;
+        const count = Math.max(1, Number(expense.split) || 1);
+        participantIds = activeGroup.members.slice(0, count).map(m => m.id);
+        payerId = activeGroup.members.find(m => m.name === expense.paidBy)?.id
+          || activeGroup.members[0]?.id;
+      }
+
+      const amount = Number(expense.amount) || 0;
+      const participants = participantIds.map(findBalance).filter(Boolean);
+      const payer = findBalance(payerId);
+
+      if (!participants.length || !payer) return;
+
+      payer.paid += amount;
+
+      const share = amount / participants.length;
+      participants.forEach(person => {
+        person.share += share;
+      });
+    });
+
+    balances.forEach(person => {
+      person.balance = person.paid - person.share;
+    });
+
+    // Apply recorded settlements to outstanding balances.
+    settlements
+      .filter(item => item.groupId === activeGroup.id)
+      .forEach(item => {
+        const from = findBalance(item.from);
+        const to = findBalance(item.to);
+        const amount = Number(item.amount) || 0;
+
+        if (from && to) {
+          from.balance += amount;
+          to.balance -= amount;
+        }
+      });
+
+    return balances;
+  };
+
+  const balances = calculateBalances();
+
+  // Convert balances into suggested payments.
+  const calculateDebts = () => {
+    const creditors = balances
+      .filter(person => person.balance > 0.009)
+      .map(person => ({ id: person.id, name: person.name, amount: person.balance }));
+
+    const debtors = balances
+      .filter(person => person.balance < -0.009)
+      .map(person => ({ id: person.id, name: person.name, amount: -person.balance }));
+
+    const debts = [];
+    let i = 0;
+    let j = 0;
+
+    while (i < debtors.length && j < creditors.length) {
+      const amount = Math.min(debtors[i].amount, creditors[j].amount);
+
+      if (amount > 0.009) {
+        debts.push({
+          from: debtors[i].id,
+          fromName: debtors[i].name,
+          to: creditors[j].id,
+          toName: creditors[j].name,
+          amount
+        });
+      }
+
+      debtors[i].amount -= amount;
+      creditors[j].amount -= amount;
+
+      if (debtors[i].amount < 0.009) i++;
+      if (creditors[j].amount < 0.009) j++;
+    }
+
+    return debts;
+  };
+
+  const debts = calculateDebts();
+
+  const recordSettlement = (from, to, amount) => {
+    if (!activeGroup || !from || !to || from === to || Number(amount) <= 0) {
+      return notify("Invalid settlement details");
+    }
+
+    setSettlements(old => [
+      ...old,
+      {
+        id: Date.now(),
+        groupId: activeGroup.id,
+        from,
+        to,
+        amount: Number(amount),
+        date: new Date().toLocaleDateString()
+      }
+    ]);
+
+    setSettlementForm({ from: "", to: "", amount: "" });
+    notify("Settlement recorded successfully!");
+  };
+
+  const submitSettlement = e => {
+    e.preventDefault();
+    recordSettlement(
+      settlementForm.from,
+      settlementForm.to,
+      settlementForm.amount
+    );
+  };
+
+  const deleteExpense = id => {
+    setExpenses(old => old.filter(item => item.id !== id));
+    notify("Expense deleted");
+  };
+
+  const deleteSettlement = id => {
+    setSettlements(old => old.filter(item => item.id !== id));
+    notify("Settlement record deleted");
+  };
+
+  const groupExpenses = expenses.filter(item =>
+    item.groupId === activeGroup?.id ||
+    (!item.groupId && activeGroup?.id === groups[0]?.id)
+  );
+
+  const groupTotal = groupExpenses.reduce(
+    (sum, item) => sum + Number(item.amount || 0), 0
+  );
+
+  const totalPaid = balances.reduce((sum, person) => sum + person.paid, 0);
+  const totalOwed = balances.reduce((sum, person) => sum + person.share, 0);
+  const groupSettlements = settlements.filter(item => item.groupId === activeGroup?.id);
 
   const navItems = [
     ["Home", "home", Home],
@@ -206,6 +511,16 @@ function App() {
     </div>
   );
 
+  const Empty = ({ title, text }) => (
+    <div className="py-10 text-center">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+        <Search size={21} />
+      </div>
+      <h3 className="mt-4 font-bold">{title}</h3>
+      <p className="mt-2 text-sm text-gray-500">{text}</p>
+    </div>
+  );
+
   const PropertyCard = ({ item }) => (
     <article className="group overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
       <div className="relative h-56 overflow-hidden">
@@ -225,8 +540,7 @@ function App() {
         <p className="mt-2 flex items-center gap-1 text-sm text-gray-500"><MapPin size={14} />{item.location}</p>
         <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4">
           <p className="text-xl font-extrabold text-indigo-600">
-            ₹{Number(item.price).toLocaleString("en-IN")}
-            <span className="text-xs font-medium text-gray-400">/month</span>
+            {money(item.price)}<span className="text-xs font-medium text-gray-400">/month</span>
           </p>
           <Button onClick={() => { setSelected(item); navigate("property-detail"); }} className="px-4 py-2">
             Details <ChevronRight className="ml-1 inline" size={15} />
@@ -255,7 +569,6 @@ function App() {
 
   const ServiceCard = ({ item }) => {
     const Icon = item.icon;
-
     return (
       <article className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
         <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
@@ -411,9 +724,7 @@ function App() {
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filteredProperties.map(item => <PropertyCard key={item.id} item={item} />)}
         </div>
-      ) : (
-        <Empty title="No properties found" text="Try changing your search or filters." />
-      )}
+      ) : <Empty title="No properties found" text="Try changing your search or filters." />}
     </main>
   );
 
@@ -426,9 +737,7 @@ function App() {
           <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-600">{selected.type}</span>
           <h1 className="mt-4 text-3xl font-extrabold">{selected.title}</h1>
           <p className="mt-3 flex items-center gap-2 text-gray-500"><MapPin size={17} />{selected.location}</p>
-          <p className="mt-6 text-3xl font-extrabold text-indigo-600">
-            ₹{Number(selected.price).toLocaleString("en-IN")}<span className="text-sm font-normal text-gray-400"> / month</span>
-          </p>
+          <p className="mt-6 text-3xl font-extrabold text-indigo-600">{money(selected.price)}<span className="text-sm font-normal text-gray-400"> / month</span></p>
           <p className="mt-5 leading-7 text-gray-600">{selected.description}</p>
           <div className="mt-6 flex gap-5 text-sm text-gray-600"><span>⭐ {selected.rating} rating</span><span>🏠 {selected.beds} bedroom(s)</span></div>
           <Button onClick={() => bookItem(selected, "Property visit")} className="mt-8 w-full sm:w-auto">
@@ -437,9 +746,7 @@ function App() {
         </div>
       </div>
     </main>
-  ) : (
-    <Empty title="No property selected" text="Choose a property to view its details." />
-  );
+  ) : <Empty title="No property selected" text="Choose a property to view its details." />;
 
   const AppliancesPage = () => (
     <main className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
@@ -471,61 +778,448 @@ function App() {
     </main>
   );
 
-  const BillsPage = () => (
-    <main className="mx-auto max-w-5xl px-5 py-12">
-      <SectionTitle eyebrow="Shared expenses" title="Split bills, not friendships." subtitle="Add household expenses and see how much everyone contributes. This demo uses an equal split." />
-      <div className="grid gap-6 md:grid-cols-2">
-        <form onSubmit={addExpense} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-          <h3 className="text-lg font-bold">Add an expense</h3>
-          <label className="mt-5 block text-sm font-semibold">Expense name</label>
-          <input required value={expenseForm.title} onChange={e => setExpenseForm({ ...expenseForm, title: e.target.value })} placeholder="e.g. Electricity bill" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" />
-          <label className="mt-4 block text-sm font-semibold">Amount (₹)</label>
-          <input required min="1" type="number" value={expenseForm.amount} onChange={e => setExpenseForm({ ...expenseForm, amount: e.target.value })} placeholder="Enter amount" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" />
-          <label className="mt-4 block text-sm font-semibold">Paid by</label>
-          <select value={expenseForm.paidBy} onChange={e => setExpenseForm({ ...expenseForm, paidBy: e.target.value })} className="mt-2 w-full rounded-xl border px-4 py-3 text-sm">
-            <option>Me</option><option>Roommate 1</option><option>Roommate 2</option><option>Roommate 3</option>
-          </select>
-          <label className="mt-4 block text-sm font-semibold">Split between</label>
-          <select value={expenseForm.split} onChange={e => setExpenseForm({ ...expenseForm, split: e.target.value })} className="mt-2 w-full rounded-xl border px-4 py-3 text-sm">
-            <option value="2">2 people</option><option value="3">3 people</option><option value="4">4 people</option>
-          </select>
-          <Button type="submit" className="mt-6 w-full"><Plus className="mr-2 inline" size={17} />Add expense</Button>
-        </form>
+  // --------------------------------------------------
+  // ADVANCED BILL SPLITTER PAGE
+  // --------------------------------------------------
 
-        <div className="rounded-2xl bg-indigo-600 p-6 text-white">
-          <p className="text-sm text-indigo-100">Total household expenses</p>
-          <p className="mt-2 text-4xl font-extrabold">₹{totalExpenses.toLocaleString("en-IN")}</p>
-          <div className="mt-6 rounded-xl bg-white/10 p-4">
-            <p className="text-sm text-indigo-100">Average contribution per person</p>
-            <p className="mt-2 text-2xl font-bold">
-              ₹{Math.round(expenses.reduce((sum, item) => sum + item.amount / Number(item.split), 0)).toLocaleString("en-IN")}
-            </p>
-          </div>
-          <p className="mt-5 text-xs leading-5 text-indigo-100">Demo calculation: each expense is divided equally among the selected number of people. It does not process payments.</p>
-        </div>
+  const BillsPage = () => (
+    <main className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <SectionTitle
+          eyebrow="Smart bill splitter"
+          title="Split bills, not friendships."
+          subtitle="Create household groups, record shared expenses and track exactly who owes whom."
+        />
+        <Button onClick={() => setShowGroupForm(!showGroupForm)} className="mb-8 shrink-0">
+          <Plus size={17} className="mr-2 inline" /> New group
+        </Button>
       </div>
 
-      <div className="mt-8 rounded-2xl border border-gray-100 bg-white p-6">
-        <div className="flex items-center justify-between"><h3 className="font-bold">Expense history</h3><span className="text-xs text-gray-400">{expenses.length} records</span></div>
-        {expenses.length ? (
-          <div className="mt-4 divide-y">
-            {expenses.map(item => (
-              <div key={item.id} className="flex items-center justify-between gap-3 py-4">
-                <div>
-                  <p className="font-semibold">{item.title}</p>
-                  <p className="mt-1 text-xs text-gray-500">Paid by {item.paidBy} · Split between {item.split}</p>
-                </div>
-                <div className="flex items-center gap-4">
-                  <p className="font-bold">₹{Number(item.amount).toLocaleString("en-IN")}</p>
-                  <button onClick={() => setExpenses(old => old.filter(x => x.id !== item.id))} className="text-red-500"><Trash2 size={17} /></button>
-                </div>
-              </div>
-            ))}
+      {showGroupForm && (
+        <form onSubmit={createGroup} className="mb-6 rounded-2xl border border-indigo-100 bg-indigo-50 p-5">
+          <h3 className="font-bold text-gray-900">Create a household group</h3>
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+            <input
+              value={groupForm}
+              onChange={e => setGroupForm(e.target.value)}
+              placeholder="e.g. Alpha 1 Flatmates"
+              className="min-w-0 flex-1 rounded-xl border bg-white px-4 py-3 text-sm"
+              required
+            />
+            <Button type="submit"><Plus size={16} className="mr-1 inline" /> Create group</Button>
+            <Button variant="outline" onClick={() => setShowGroupForm(false)}>Cancel</Button>
           </div>
-        ) : (
-          <Empty title="No expenses yet" text="Add your first shared household expense." />
+        </form>
+      )}
+
+      <div className="mb-7 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <Users size={23} />
+            </div>
+            <div>
+              <h3 className="font-extrabold">Your household groups</h3>
+              <p className="mt-1 text-xs text-gray-500">Select a group to view its expenses and balances.</p>
+            </div>
+          </div>
+          <select
+            value={activeGroup?.id || ""}
+            onChange={e => changeGroup(e.target.value)}
+            className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold"
+          >
+            {groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
+          </select>
+        </div>
+
+        {activeGroup && (
+          <div className="mt-5 border-t border-gray-100 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-gray-800">{activeGroup.name}</p>
+                <p className="mt-1 text-xs text-gray-500">{activeGroup.members.length} group members</p>
+              </div>
+              <Button variant="soft" onClick={() => setShowMemberForm(!showMemberForm)}>
+                <UserPlus size={16} className="mr-2 inline" /> Add member
+              </Button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              {activeGroup.members.map((member, index) => (
+                <span key={member.id} className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-2 text-xs font-semibold text-gray-700">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-indigo-700">
+                    {member.name.charAt(0).toUpperCase()}
+                  </span>
+                  {member.name}
+                  {index === 0 && <span className="text-indigo-500">·</span>}
+                </span>
+              ))}
+            </div>
+
+            {showMemberForm && (
+              <form onSubmit={addMember} className="mt-4 flex flex-col gap-3 sm:flex-row">
+                <input
+                  value={memberForm}
+                  onChange={e => setMemberForm(e.target.value)}
+                  placeholder="Enter roommate's name"
+                  className="min-w-0 flex-1 rounded-xl border px-4 py-3 text-sm"
+                  required
+                />
+                <Button type="submit"><Plus size={16} className="mr-1 inline" /> Add member</Button>
+                <Button variant="outline" onClick={() => setShowMemberForm(false)}>Cancel</Button>
+              </form>
+            )}
+          </div>
         )}
       </div>
+
+      {!activeGroup ? (
+        <Empty title="No groups available" text="Create a household group to get started." />
+      ) : (
+        <>
+          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              { label: "Total group expenses", value: money(groupTotal), icon: Receipt, color: "bg-indigo-50 text-indigo-600" },
+              { label: "Members", value: activeGroup.members.length, icon: Users, color: "bg-purple-50 text-purple-600" },
+              { label: "Expense records", value: groupExpenses.length, icon: Wallet, color: "bg-emerald-50 text-emerald-600" },
+              { label: "Settlements recorded", value: groupSettlements.length, icon: Handshake, color: "bg-orange-50 text-orange-600" }
+            ].map(item => (
+              <div key={item.label} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+                <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.color}`}>
+                  <item.icon size={21} />
+                </div>
+                <p className="mt-4 text-sm text-gray-500">{item.label}</p>
+                <p className="mt-1 text-2xl font-extrabold text-gray-900">{item.value}</p>
+              </div>
+            ))}
+          </section>
+
+          <section className="mt-7 grid gap-6 lg:grid-cols-5">
+            <form onSubmit={addExpense} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm lg:col-span-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <Plus size={22} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-extrabold">Add an expense</h3>
+                  <p className="text-xs text-gray-500">Record a payment made by any group member.</p>
+                </div>
+              </div>
+
+              <label className="mt-6 block text-sm font-semibold">Expense name</label>
+              <input
+                required
+                value={expenseForm.title}
+                onChange={e => setExpenseForm({ ...expenseForm, title: e.target.value })}
+                placeholder="e.g. Electricity bill, groceries, Wi-Fi"
+                className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"
+              />
+
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-sm font-semibold">Amount (₹)</label>
+                  <input
+                    required min="1" type="number" step="0.01"
+                    value={expenseForm.amount}
+                    onChange={e => setExpenseForm({ ...expenseForm, amount: e.target.value })}
+                    placeholder="Enter amount"
+                    className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold">Paid by</label>
+                  <select
+                    value={expenseForm.paidBy}
+                    onChange={e => setExpenseForm({ ...expenseForm, paidBy: e.target.value })}
+                    className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"
+                  >
+                    {activeGroup.members.map(member => (
+                      <option key={member.id} value={member.id}>{member.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="mt-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-sm font-semibold">Split between</label>
+                  <button
+                    type="button"
+                    onClick={() => setExpenseForm(old => ({
+                      ...old,
+                      splitBetween: activeGroup.members.map(m => m.id)
+                    }))}
+                    className="text-xs font-bold text-indigo-600"
+                  >
+                    Select everyone
+                  </button>
+                </div>
+                <p className="mt-1 text-xs text-gray-500">Choose the people who share this expense.</p>
+
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {activeGroup.members.map(member => {
+                    const checked = expenseForm.splitBetween.includes(member.id);
+                    return (
+                      <label key={member.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${checked ? "border-indigo-300 bg-indigo-50" : "border-gray-200 hover:bg-gray-50"}`}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleSplitMember(member.id)}
+                          className="h-4 w-4 accent-indigo-600"
+                        />
+                        <span className="text-sm font-semibold text-gray-700">{member.name}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <p className="mt-3 text-xs font-medium text-indigo-600">
+                  {expenseForm.splitBetween.length} member(s) selected
+                  {expenseForm.amount && expenseForm.splitBetween.length > 0 &&
+                    ` · ${money(Number(expenseForm.amount) / expenseForm.splitBetween.length)} per person`}
+                </p>
+              </div>
+
+              <Button type="submit" className="mt-6 w-full">
+                <Plus size={17} className="mr-2 inline" /> Add expense
+              </Button>
+            </form>
+
+            <div className="rounded-2xl bg-gradient-to-br from-indigo-700 to-purple-700 p-6 text-white lg:col-span-2">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15">
+                <Wallet size={25} />
+              </div>
+              <p className="mt-5 text-sm text-indigo-100">Total household spending</p>
+              <p className="mt-2 text-4xl font-extrabold">{money(groupTotal)}</p>
+              <div className="mt-6 rounded-xl bg-white/10 p-4">
+                <p className="text-sm text-indigo-100">Average expense per member</p>
+                <p className="mt-2 text-2xl font-bold">
+                  {money(activeGroup.members.length ? groupTotal / activeGroup.members.length : 0)}
+                </p>
+              </div>
+              <div className="mt-4 rounded-xl bg-white/10 p-4">
+                <p className="text-sm text-indigo-100">Total payments recorded</p>
+                <p className="mt-2 text-2xl font-bold">{money(totalPaid)}</p>
+              </div>
+              <p className="mt-5 text-xs leading-5 text-indigo-100">
+                Expenses are split equally among the members selected for each expense. This demo records settlements but does not process real payments.
+              </p>
+            </div>
+          </section>
+
+          <section className="mt-7 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-extrabold">Member balances</h3>
+                <p className="mt-1 text-sm text-gray-500">See how much each member paid, owes or should receive.</p>
+              </div>
+              <span className="rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700">
+                {activeGroup.members.length} members
+              </span>
+            </div>
+
+            <div className="mt-5 overflow-x-auto">
+              <table className="w-full min-w-[600px] text-left text-sm">
+                <thead>
+                  <tr className="border-b bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                    <th className="rounded-l-lg px-4 py-3">Member</th>
+                    <th className="px-4 py-3">Paid</th>
+                    <th className="px-4 py-3">Share</th>
+                    <th className="rounded-r-lg px-4 py-3">Net balance</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {balances.map(person => (
+                    <tr key={person.id}>
+                      <td className="px-4 py-4 font-semibold text-gray-800">{person.name}</td>
+                      <td className="px-4 py-4">{money(person.paid)}</td>
+                      <td className="px-4 py-4">{money(person.share)}</td>
+                      <td className={`px-4 py-4 font-bold ${person.balance > 0.009 ? "text-emerald-600" : person.balance < -0.009 ? "text-red-500" : "text-gray-500"}`}>
+                        {Math.abs(person.balance) < 0.009
+                          ? "Settled"
+                          : person.balance > 0
+                            ? `Gets ${money(person.balance)}`
+                            : `Owes ${money(Math.abs(person.balance))}`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-4 text-xs text-gray-400">
+              Positive balance means the member should receive money. Negative balance means the member owes money.
+            </p>
+          </section>
+
+          <section className="mt-7 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <ArrowDownUp size={22} />
+              </div>
+              <div>
+                <h3 className="text-lg font-extrabold">Who owes whom?</h3>
+                <p className="mt-1 text-sm text-gray-500">Suggested payments to settle all outstanding balances.</p>
+              </div>
+            </div>
+
+            {debts.length ? (
+              <div className="mt-5 space-y-3">
+                {debts.map((debt, index) => (
+                  <div key={`${debt.from}-${debt.to}-${index}`} className="flex flex-col justify-between gap-3 rounded-xl border border-gray-100 p-4 sm:flex-row sm:items-center">
+                    <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                      <span className="rounded-lg bg-red-50 px-3 py-2 text-red-600">{debt.fromName}</span>
+                      <ArrowRight size={17} className="text-gray-400" />
+                      <span className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-700">{debt.toName}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-lg font-extrabold text-gray-900">{money(debt.amount)}</p>
+                      <button
+                        onClick={() => recordSettlement(debt.from, debt.to, debt.amount)}
+                        className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                      >
+                        Mark settled
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-5 rounded-xl bg-emerald-50 p-5 text-center">
+                <CheckCircle2 size={30} className="mx-auto text-emerald-600" />
+                <p className="mt-2 font-bold text-emerald-800">Everyone is settled up!</p>
+                <p className="mt-1 text-sm text-emerald-700">There are no outstanding payments in this group.</p>
+              </div>
+            )}
+          </section>
+
+          <section className="mt-7 grid gap-6 lg:grid-cols-2">
+            <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <h3 className="text-lg font-extrabold">Record a settlement</h3>
+              <p className="mt-1 text-sm text-gray-500">Record a payment made between two group members.</p>
+
+              <form onSubmit={submitSettlement} className="mt-5 space-y-4">
+                <div>
+                  <label className="block text-sm font-semibold">Paid by</label>
+                  <select
+                    required
+                    value={settlementForm.from}
+                    onChange={e => setSettlementForm(old => ({ ...old, from: e.target.value }))}
+                    className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"
+                  >
+                    <option value="">Select member</option>
+                    {activeGroup.members.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold">Paid to</label>
+                  <select
+                    required
+                    value={settlementForm.to}
+                    onChange={e => setSettlementForm(old => ({ ...old, to: e.target.value }))}
+                    className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"
+                  >
+                    <option value="">Select member</option>
+                    {activeGroup.members.filter(member => member.id !== settlementForm.from).map(member => (
+                      <option key={member.id} value={member.id}>{member.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold">Amount (₹)</label>
+                  <input
+                    required min="0.01" step="0.01" type="number"
+                    value={settlementForm.amount}
+                    onChange={e => setSettlementForm(old => ({ ...old, amount: e.target.value }))}
+                    placeholder="Enter amount"
+                    className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"
+                  />
+                </div>
+                <Button type="submit" className="w-full">
+                  <CheckCircle2 size={17} className="mr-2 inline" /> Record payment
+                </Button>
+              </form>
+            </div>
+
+            <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-extrabold">Settlement history</h3>
+                  <p className="mt-1 text-sm text-gray-500">Payments recorded for this group.</p>
+                </div>
+                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                  {groupSettlements.length} records
+                </span>
+              </div>
+
+              {groupSettlements.length ? (
+                <div className="mt-5 space-y-3">
+                  {[...groupSettlements].reverse().map(item => {
+                    const from = activeGroup.members.find(m => m.id === item.from)?.name || "Member";
+                    const to = activeGroup.members.find(m => m.id === item.to)?.name || "Member";
+                    return (
+                      <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 p-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-gray-800">{from} <ArrowRight size={13} className="mx-1 inline" /> {to}</p>
+                          <p className="mt-1 text-xs text-gray-500">{item.date}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-extrabold text-emerald-600">{money(item.amount)}</span>
+                          <button onClick={() => deleteSettlement(item.id)} aria-label="Delete settlement" className="rounded-lg p-2 text-red-400 hover:bg-red-50">
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <Empty title="No settlements yet" text="Recorded payments will appear here." />
+              )}
+            </div>
+          </section>
+
+          <section className="mt-7 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-extrabold">Expense history</h3>
+                <p className="mt-1 text-sm text-gray-500">All expenses added to {activeGroup.name}.</p>
+              </div>
+              <span className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-600">
+                {groupExpenses.length} records
+              </span>
+            </div>
+
+            {groupExpenses.length ? (
+              <div className="mt-5 divide-y">
+                {[...groupExpenses].reverse().map(item => {
+                  const payer = item.paidBy || activeGroup.members.find(m => m.id === item.paidById)?.name || "Unknown";
+                  const splitCount = item.splitBetween?.length || Number(item.split) || 1;
+                  return (
+                    <div key={item.id} className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+                      <div>
+                        <p className="font-bold text-gray-900">{item.title}</p>
+                        <p className="mt-1 text-xs text-gray-500">
+                          Paid by {payer} · Split between {splitCount} member(s) · {item.date || "Previous record"}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-400">
+                          {money(Number(item.amount) / splitCount)} per person
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between gap-4">
+                        <p className="text-lg font-extrabold text-gray-900">{money(item.amount)}</p>
+                        <button onClick={() => deleteExpense(item.id)} aria-label="Delete expense" className="rounded-lg p-2 text-red-500 hover:bg-red-50">
+                          <Trash2 size={17} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <Empty title="No expenses yet" text="Add your first shared household expense." />
+            )}
+          </section>
+        </>
+      )}
     </main>
   );
 
@@ -565,10 +1259,9 @@ function App() {
     </main>
   );
 
-  // Updated Day 2 Dashboard
   const DashboardPage = () => {
     const savedProperties = properties.filter(p => favorites.includes(p.id));
-    const pendingBookings = bookings.filter(item => (item.status || "Pending") === "Pending").length;
+    const pendingBookings = bookings.filter(item => (item.status || "Pending") === "Pending");
 
     const recentActivity = [
       ...bookings.map(item => ({
@@ -585,35 +1278,13 @@ function App() {
         type: "expense",
         timestamp: Number(item.id) || 0
       }))
-    ]
-      .sort((a, b) => b.timestamp - a.timestamp)
-      .slice(0, 5);
+    ].sort((a, b) => b.timestamp - a.timestamp).slice(0, 5);
 
     const dashboardStats = [
-      {
-        label: "Saved properties",
-        value: favorites.length,
-        icon: Heart,
-        color: "bg-pink-50 text-pink-600"
-      },
-      {
-        label: "Total bookings",
-        value: bookings.length,
-        icon: CalendarDays,
-        color: "bg-indigo-50 text-indigo-600"
-      },
-      {
-        label: "Pending requests",
-        value: pendingBookings,
-        icon: Wallet,
-        color: "bg-amber-50 text-amber-600"
-      },
-      {
-        label: "Household expenses",
-        value: `₹${totalExpenses.toLocaleString("en-IN")}`,
-        icon: IndianRupee,
-        color: "bg-emerald-50 text-emerald-600"
-      }
+      { label: "Saved properties", value: favorites.length, icon: Heart, color: "bg-pink-50 text-pink-600" },
+      { label: "Total bookings", value: bookings.length, icon: CalendarDays, color: "bg-indigo-50 text-indigo-600" },
+      { label: "Pending requests", value: pendingBookings.length, icon: Wallet, color: "bg-amber-50 text-amber-600" },
+      { label: "Household expenses", value: money(totalExpenses), icon: IndianRupee, color: "bg-emerald-50 text-emerald-600" }
     ];
 
     return (
@@ -622,30 +1293,18 @@ function App() {
           <div className="flex flex-col justify-between gap-7 md:flex-row md:items-center">
             <div className="max-w-2xl">
               <p className="text-xs font-bold uppercase tracking-[.2em] text-indigo-200">Your Dwello dashboard</p>
-              <h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">
-                Welcome back, {user?.name?.split(" ")[0] || "there"}!
-              </h1>
-              <p className="mt-3 max-w-xl text-sm leading-7 text-indigo-100">
-                Keep track of your home search, bookings and shared household expenses — all from one place.
-              </p>
+              <h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">Welcome back, {user?.name?.split(" ")[0] || "there"}!</h1>
+              <p className="mt-3 max-w-xl text-sm leading-7 text-indigo-100">Keep track of your home search, bookings and shared household expenses — all from one place.</p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <Button onClick={() => navigate("properties")} className="bg-white !text-indigo-700 hover:!bg-indigo-50">
-                  Explore homes <ArrowRight className="ml-2 inline" size={16} />
-                </Button>
-                <Button onClick={() => navigate("bills")} variant="outline" className="!border-white/30 !bg-white/10 !text-white hover:!bg-white/20">
-                  Split a bill
-                </Button>
+                <Button onClick={() => navigate("properties")} className="bg-white !text-indigo-700 hover:!bg-indigo-50">Explore homes <ArrowRight className="ml-2 inline" size={16} /></Button>
+                <Button onClick={() => navigate("bills")} variant="outline" className="!border-white/30 !bg-white/10 !text-white hover:!bg-white/20">Split a bill</Button>
               </div>
             </div>
             <div className="min-w-0 rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur sm:min-w-[245px]">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-xl font-extrabold">
-                {(user?.name || "D").charAt(0).toUpperCase()}
-              </div>
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-xl font-extrabold">{(user?.name || "D").charAt(0).toUpperCase()}</div>
               <p className="mt-4 font-bold">{user?.name || "Dwello User"}</p>
               <p className="mt-1 break-all text-sm text-indigo-100">{user?.email || "Welcome to Dwello"}</p>
-              <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-100">
-                <span className="h-2 w-2 rounded-full bg-emerald-300" /> Account active
-              </span>
+              <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-100"><span className="h-2 w-2 rounded-full bg-emerald-300" /> Account active</span>
             </div>
           </div>
         </section>
@@ -653,9 +1312,7 @@ function App() {
         <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {dashboardStats.map(({ label, value, icon: Icon, color }) => (
             <div key={label} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${color}`}>
-                <Icon size={21} />
-              </div>
+              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${color}`}><Icon size={21} /></div>
               <p className="mt-4 text-sm font-medium text-gray-500">{label}</p>
               <p className="mt-1 text-2xl font-extrabold text-gray-900">{value}</p>
             </div>
@@ -665,51 +1322,23 @@ function App() {
         <section className="mt-9 grid gap-6 lg:grid-cols-3">
           <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-extrabold text-gray-900">Booking history</h2>
-                <p className="mt-1 text-sm text-gray-500">Your property visits, rentals and service requests.</p>
-              </div>
-              <span className="rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700">
-                {bookings.length} {bookings.length === 1 ? "request" : "requests"}
-              </span>
+              <div><h2 className="text-lg font-extrabold text-gray-900">Booking history</h2><p className="mt-1 text-sm text-gray-500">Your property visits, rentals and service requests.</p></div>
+              <span className="rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700">{bookings.length} requests</span>
             </div>
-
             {bookings.length ? (
               <div className="mt-5 space-y-3">
                 {bookings.slice(0, 5).map(item => (
                   <div key={item.id} className="flex flex-col justify-between gap-3 rounded-xl border border-gray-100 p-4 sm:flex-row sm:items-center">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                        <CalendarDays size={19} />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate font-bold text-gray-900">{item.title}</p>
-                        <p className="mt-1 text-xs text-gray-500">{item.kind} · {item.date}</p>
-                      </div>
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><CalendarDays size={19} /></div>
+                      <div className="min-w-0"><p className="truncate font-bold text-gray-900">{item.title}</p><p className="mt-1 text-xs text-gray-500">{item.kind} · {item.date}</p></div>
                     </div>
-                    <span className={`w-fit shrink-0 rounded-full px-3 py-1 text-xs font-bold ${
-                      item.status === "Completed"
-                        ? "bg-green-50 text-green-700"
-                        : item.status === "Cancelled"
-                        ? "bg-red-50 text-red-700"
-                        : "bg-amber-50 text-amber-700"
-                    }`}>
-                      {item.status || "Pending"}
-                    </span>
+                    <span className={`w-fit shrink-0 rounded-full px-3 py-1 text-xs font-bold ${item.status === "Completed" ? "bg-green-50 text-green-700" : item.status === "Cancelled" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"}`}>{item.status || "Pending"}</span>
                   </div>
                 ))}
-                {bookings.length > 5 && (
-                  <p className="pt-1 text-center text-xs text-gray-400">
-                    Showing 5 of {bookings.length} booking requests
-                  </p>
-                )}
               </div>
-            ) : (
-              <Empty title="No bookings yet" text="Your property visits, appliance rentals and service requests will appear here." />
-            )}
-            <button onClick={() => navigate("properties")} className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-indigo-600 hover:text-indigo-800">
-              Explore homes <ArrowRight size={16} />
-            </button>
+            ) : <Empty title="No bookings yet" text="Your property visits, appliance rentals and service requests will appear here." />}
+            <button onClick={() => navigate("properties")} className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-indigo-600">Explore homes <ArrowRight size={16} /></button>
           </div>
 
           <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
@@ -724,9 +1353,7 @@ function App() {
                 [Plus, "List a property", "provider"]
               ].map(([Icon, label, target]) => (
                 <button key={target} onClick={() => navigate(target)} className="flex w-full items-center gap-3 rounded-xl border border-gray-100 p-3 text-left transition hover:border-indigo-200 hover:bg-indigo-50">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-                    <Icon size={18} />
-                  </span>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600"><Icon size={18} /></span>
                   <span className="flex-1 text-sm font-semibold text-gray-700">{label}</span>
                   <ChevronRight size={17} className="text-gray-400" />
                 </button>
@@ -738,97 +1365,55 @@ function App() {
         <section className="mt-6 grid gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-extrabold text-gray-900">Saved homes</h2>
-                <p className="mt-1 text-sm text-gray-500">Properties you have added to favourites.</p>
-              </div>
+              <div><h2 className="text-lg font-extrabold text-gray-900">Saved homes</h2><p className="mt-1 text-sm text-gray-500">Properties you have added to favourites.</p></div>
               <span className="rounded-full bg-pink-50 px-3 py-1 text-xs font-bold text-pink-600">{savedProperties.length} saved</span>
             </div>
-
             {savedProperties.length ? (
               <div className="mt-5 space-y-4">
                 {savedProperties.slice(0, 4).map(property => (
                   <div key={property.id} className="flex items-center gap-3">
-                    <button onClick={() => { setSelected(property); navigate("property-detail"); }} className="h-16 w-20 shrink-0 overflow-hidden rounded-xl">
-                      <img src={property.image} alt={property.title} className="h-full w-full object-cover transition hover:scale-105" />
-                    </button>
+                    <button onClick={() => { setSelected(property); navigate("property-detail"); }} className="h-16 w-20 shrink-0 overflow-hidden rounded-xl"><img src={property.image} alt={property.title} className="h-full w-full object-cover" /></button>
                     <button onClick={() => { setSelected(property); navigate("property-detail"); }} className="min-w-0 flex-1 text-left">
-                      <p className="truncate text-sm font-bold text-gray-900 hover:text-indigo-600">{property.title}</p>
+                      <p className="truncate text-sm font-bold text-gray-900">{property.title}</p>
                       <p className="mt-1 truncate text-xs text-gray-500">{property.location}</p>
-                      <p className="mt-1 text-sm font-extrabold text-indigo-600">
-                        ₹{Number(property.price).toLocaleString("en-IN")}<span className="font-normal text-gray-400">/month</span>
-                      </p>
+                      <p className="mt-1 text-sm font-extrabold text-indigo-600">{money(property.price)}<span className="font-normal text-gray-400">/month</span></p>
                     </button>
-                    <button onClick={() => toggleFavorite(property.id)} aria-label="Remove saved property" className="rounded-lg p-2 text-pink-500 transition hover:bg-pink-50">
-                      <Heart size={18} className="fill-current" />
-                    </button>
+                    <button onClick={() => toggleFavorite(property.id)} aria-label="Remove saved property" className="rounded-lg p-2 text-pink-500 hover:bg-pink-50"><Heart size={18} className="fill-current" /></button>
                   </div>
                 ))}
-                {savedProperties.length > 4 && (
-                  <button onClick={() => navigate("properties")} className="pt-1 text-sm font-bold text-indigo-600">
-                    View all saved homes →
-                  </button>
-                )}
               </div>
-            ) : (
-              <Empty title="No saved homes" text="Tap the heart icon on a property to keep it here for later." />
-            )}
+            ) : <Empty title="No saved homes" text="Tap the heart icon on a property to keep it here for later." />}
           </div>
 
           <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-extrabold text-gray-900">Recent activity</h2>
-                <p className="mt-1 text-sm text-gray-500">Your latest actions on Dwello.</p>
-              </div>
+              <div><h2 className="text-lg font-extrabold text-gray-900">Recent activity</h2><p className="mt-1 text-sm text-gray-500">Your latest actions on Dwello.</p></div>
               <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">Latest 5</span>
             </div>
-
             {recentActivity.length ? (
               <div className="mt-5 space-y-4">
                 {recentActivity.map(activity => (
                   <div key={activity.id} className="flex items-start gap-3">
-                    <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                      activity.type === "booking" ? "bg-indigo-50 text-indigo-600" : "bg-emerald-50 text-emerald-600"
-                    }`}>
+                    <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${activity.type === "booking" ? "bg-indigo-50 text-indigo-600" : "bg-emerald-50 text-emerald-600"}`}>
                       {activity.type === "booking" ? <CalendarDays size={17} /> : <Wallet size={17} />}
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-gray-800">{activity.title}</p>
-                      <p className="mt-1 text-xs text-gray-500">{activity.description}</p>
-                    </div>
+                    <div className="min-w-0"><p className="text-sm font-bold text-gray-800">{activity.title}</p><p className="mt-1 text-xs text-gray-500">{activity.description}</p></div>
                   </div>
                 ))}
               </div>
-            ) : (
-              <Empty title="Nothing to show yet" text="Your bookings and expenses will appear here as you use Dwello." />
-            )}
+            ) : <Empty title="Nothing to show yet" text="Your bookings and expenses will appear here as you use Dwello." />}
           </div>
         </section>
 
         <section className="mt-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="text-lg font-extrabold text-gray-900">Household expense snapshot</h2>
-              <p className="mt-1 text-sm text-gray-500">A quick look at the expenses you are tracking.</p>
-            </div>
+            <div><h2 className="text-lg font-extrabold text-gray-900">Household expense snapshot</h2><p className="mt-1 text-sm text-gray-500">A quick look at the expenses you are tracking.</p></div>
             <Button onClick={() => navigate("bills")}>Open bill splitter <ArrowRight className="ml-2 inline" size={16} /></Button>
           </div>
           <div className="mt-5 grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl bg-gray-50 p-4">
-              <p className="text-xs font-medium text-gray-500">Total expenses</p>
-              <p className="mt-2 text-xl font-extrabold text-gray-900">₹{totalExpenses.toLocaleString("en-IN")}</p>
-            </div>
-            <div className="rounded-xl bg-gray-50 p-4">
-              <p className="text-xs font-medium text-gray-500">Expense records</p>
-              <p className="mt-2 text-xl font-extrabold text-gray-900">{expenses.length}</p>
-            </div>
-            <div className="rounded-xl bg-gray-50 p-4">
-              <p className="text-xs font-medium text-gray-500">Average per record</p>
-              <p className="mt-2 text-xl font-extrabold text-gray-900">
-                ₹{expenses.length ? Math.round(totalExpenses / expenses.length).toLocaleString("en-IN") : "0"}
-              </p>
-            </div>
+            <div className="rounded-xl bg-gray-50 p-4"><p className="text-xs font-medium text-gray-500">Total expenses</p><p className="mt-2 text-xl font-extrabold text-gray-900">{money(totalExpenses)}</p></div>
+            <div className="rounded-xl bg-gray-50 p-4"><p className="text-xs font-medium text-gray-500">Expense records</p><p className="mt-2 text-xl font-extrabold text-gray-900">{expenses.length}</p></div>
+            <div className="rounded-xl bg-gray-50 p-4"><p className="text-xs font-medium text-gray-500">Average per record</p><p className="mt-2 text-xl font-extrabold text-gray-900">{money(expenses.length ? totalExpenses / expenses.length : 0)}</p></div>
           </div>
         </section>
       </main>
@@ -840,28 +1425,11 @@ function App() {
       <SectionTitle eyebrow="Partner portal" title="List your property on Dwello" subtitle="Property owners and providers can add a demo listing here. Listings are saved in this browser." />
       <form onSubmit={addListing} className="rounded-2xl border border-gray-100 bg-white p-7 shadow-sm">
         <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label className="text-sm font-semibold">Property title *</label>
-            <input required value={listingForm.title} onChange={e => setListingForm({ ...listingForm, title: e.target.value })} placeholder="e.g. 2 BHK furnished flat" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" />
-          </div>
-          <div>
-            <label className="text-sm font-semibold">Location *</label>
-            <input required value={listingForm.location} onChange={e => setListingForm({ ...listingForm, location: e.target.value })} placeholder="e.g. Alpha 1, Greater Noida" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" />
-          </div>
-          <div>
-            <label className="text-sm font-semibold">Monthly rent (₹) *</label>
-            <input required type="number" min="1" value={listingForm.price} onChange={e => setListingForm({ ...listingForm, price: e.target.value })} placeholder="15000" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" />
-          </div>
-          <div>
-            <label className="text-sm font-semibold">Property type</label>
-            <select value={listingForm.type} onChange={e => setListingForm({ ...listingForm, type: e.target.value })} className="mt-2 w-full rounded-xl border px-4 py-3 text-sm">
-              <option>Apartment</option><option>PG</option><option>Studio</option>
-            </select>
-          </div>
-          <div className="sm:col-span-2">
-            <label className="text-sm font-semibold">Image URL (optional)</label>
-            <input value={listingForm.image} onChange={e => setListingForm({ ...listingForm, image: e.target.value })} placeholder="https://example.com/property.jpg" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" />
-          </div>
+          <div><label className="text-sm font-semibold">Property title *</label><input required value={listingForm.title} onChange={e => setListingForm({ ...listingForm, title: e.target.value })} placeholder="e.g. 2 BHK furnished flat" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" /></div>
+          <div><label className="text-sm font-semibold">Location *</label><input required value={listingForm.location} onChange={e => setListingForm({ ...listingForm, location: e.target.value })} placeholder="e.g. Alpha 1, Greater Noida" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" /></div>
+          <div><label className="text-sm font-semibold">Monthly rent (₹) *</label><input required type="number" min="1" value={listingForm.price} onChange={e => setListingForm({ ...listingForm, price: e.target.value })} placeholder="15000" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" /></div>
+          <div><label className="text-sm font-semibold">Property type</label><select value={listingForm.type} onChange={e => setListingForm({ ...listingForm, type: e.target.value })} className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"><option>Apartment</option><option>PG</option><option>Studio</option></select></div>
+          <div className="sm:col-span-2"><label className="text-sm font-semibold">Image URL (optional)</label><input value={listingForm.image} onChange={e => setListingForm({ ...listingForm, image: e.target.value })} placeholder="https://example.com/property.jpg" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" /></div>
         </div>
         <Button type="submit" className="mt-6"><Plus className="mr-2 inline" size={17} />Publish listing</Button>
       </form>
@@ -871,18 +1439,6 @@ function App() {
       </div>
     </main>
   );
-
-  function Empty({ title, text }) {
-    return (
-      <div className="py-10 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
-          <Search size={21} />
-        </div>
-        <h3 className="mt-4 font-bold">{title}</h3>
-        <p className="mt-2 text-sm text-gray-500">{text}</p>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
@@ -905,12 +1461,8 @@ function App() {
             <button onClick={() => navigate("provider")} className="text-sm font-semibold text-gray-600 hover:text-indigo-600">List your property</button>
             {user ? (
               <>
-                <button onClick={() => navigate("dashboard")} className="flex items-center gap-2 rounded-xl bg-indigo-50 px-4 py-2.5 text-sm font-bold text-indigo-700">
-                  <User size={16} />{user.name.split(" ")[0]}
-                </button>
-                <button onClick={() => { setUser(null); navigate("home"); notify("Logged out"); }} aria-label="Log out" className="rounded-xl p-2 text-gray-500 hover:bg-gray-100">
-                  <LogOut size={18} />
-                </button>
+                <button onClick={() => navigate("dashboard")} className="flex items-center gap-2 rounded-xl bg-indigo-50 px-4 py-2.5 text-sm font-bold text-indigo-700"><User size={16} />{user.name.split(" ")[0]}</button>
+                <button onClick={() => { setUser(null); navigate("home"); notify("Logged out"); }} aria-label="Log out" className="rounded-xl p-2 text-gray-500 hover:bg-gray-100"><LogOut size={18} /></button>
               </>
             ) : (
               <>
@@ -931,22 +1483,19 @@ function App() {
               <button key={target} onClick={() => navigate(target)} className="block w-full border-b py-3 text-left text-sm font-semibold">{label}</button>
             ))}
             <button onClick={() => navigate("provider")} className="block w-full py-3 text-left text-sm font-semibold">List your property</button>
-            <button onClick={() => navigate(user ? "dashboard" : "auth")} className="mt-2 w-full rounded-xl bg-indigo-600 py-3 font-bold text-white">
-              {user ? "My dashboard" : "Login / Register"}
-            </button>
+            <button onClick={() => navigate(user ? "dashboard" : "auth")} className="mt-2 w-full rounded-xl bg-indigo-600 py-3 font-bold text-white">{user ? "My dashboard" : "Login / Register"}</button>
           </div>
         )}
       </header>
-
-      {page === "home" && <HomePage />}
-      {page === "properties" && <PropertiesPage />}
-      {page === "property-detail" && <PropertyDetailPage />}
-      {page === "appliances" && <AppliancesPage />}
-      {page === "services" && <ServicesPage />}
-      {page === "bills" && <BillsPage />}
-      {page === "auth" && <AuthPage />}
-      {page === "dashboard" && (user ? <DashboardPage /> : <AuthPage />)}
-      {page === "provider" && <ProviderPage />}
+{page === "home" && HomePage()}
+{page === "properties" && PropertiesPage()}
+{page === "property-detail" && PropertyDetailPage()}
+{page === "appliances" && AppliancesPage()}
+{page === "services" && ServicesPage()}
+{page === "bills" && BillsPage()}
+{page === "auth" && AuthPage()}
+{page === "dashboard" && (user ? DashboardPage() : AuthPage())}
+{page === "provider" && ProviderPage()}
 
       <footer className="bg-gray-950 px-5 py-12 text-gray-300">
         <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-2 lg:grid-cols-4">
