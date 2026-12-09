@@ -70,6 +70,7 @@ function App() {
   const [expenses, setExpenses] = useState(() => readStore("dwello-expenses", []));
   const [requests, setRequests] = useState(() => readStore("dwello-requests", []));
   const [user, setUser] = useState(() => readStore("dwello-user", null));
+  const [providerProfile, setProviderProfile] = useState(() => readStore("dwello-provider-profile", { businessName: "", contactName: "", email: "", phone: "" }));
   const [applianceSearch, setApplianceSearch] = useState("");
   const [applianceFilter, setApplianceFilter] = useState("All");
   const [selectedAppliance, setSelectedAppliance] = useState(null);
@@ -119,6 +120,7 @@ function App() {
   useEffect(() => localStorage.setItem("dwello-expenses", JSON.stringify(expenses)), [expenses]);
   useEffect(() => localStorage.setItem("dwello-requests", JSON.stringify(requests)), [requests]);
   useEffect(() => localStorage.setItem("dwello-user", JSON.stringify(user)), [user]);
+  useEffect(() => localStorage.setItem("dwello-provider-profile", JSON.stringify(providerProfile)), [providerProfile]);
   useEffect(() => localStorage.setItem("dwello-groups", JSON.stringify(groups)), [groups]);
   useEffect(() => localStorage.setItem("dwello-settlements", JSON.stringify(settlements)), [settlements]);
 
@@ -148,9 +150,12 @@ const bookItem = (item, kind) => {
       {
         id: Date.now(),
         title: item.title || item.name,
+        propertyId: item.id,
         kind: "Property Visit",
         location: item.location || "",
         price: item.price || 0,
+        customerName: user.name || "Dwello Customer",
+        customerEmail: user.email || "",
         date: new Date().toLocaleDateString(),
         status: "Pending",
       },
@@ -302,7 +307,20 @@ const updateListing = e => {
   notify("Listing updated successfully!");
 };
 
+const saveProviderProfile = e => {
+  e.preventDefault();
+  if (!providerProfile.contactName.trim() || !providerProfile.email.trim()) {
+    return notify("Please add your contact name and email");
+  }
+  notify("Provider profile saved successfully!");
+};
 
+const updateCustomerRequestStatus = (requestId, status) => {
+  setRequests(old => old.map(item =>
+    String(item.id) === String(requestId) ? { ...item, status } : item
+  ));
+  notify(`Request marked ${status.toLowerCase()}`);
+};
 
 
   const filteredProperties = properties.filter(p => {
@@ -604,7 +622,8 @@ const updateListing = e => {
     ["Homes & PGs", "properties", Building2],
     ["Appliances", "appliances", Sofa],
     ["Services", "services", Wrench],
-    ["Split bills", "bills", Wallet]
+    ["Split bills", "bills", Wallet],
+    ["Provider Portal", "provider", Building2]
   ];
 
   const Button = ({ children, onClick, variant = "primary", className = "", type = "button" }) => (
@@ -1859,7 +1878,7 @@ const recentActivity = [
                 [Sofa, "Rent an appliance", "appliances"],
                 [Wrench, "Book a service", "services"],
                 [Wallet, "Manage shared bills", "bills"],
-                [Plus, "List a property", "provider"]
+                [Plus, "Open Provider Portal", "provider"]
               ].map(([Icon, label, target]) => (
                 <button key={target} onClick={() => navigate(target)} className="flex w-full items-center gap-3 rounded-xl border border-gray-100 p-3 text-left transition hover:border-indigo-200 hover:bg-indigo-50">
                   <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600"><Icon size={18} /></span>
@@ -1952,12 +1971,20 @@ const ProviderPage = () => {
 
       <SectionTitle
         eyebrow="Partner portal"
-        title="Manage your Dwello listings"
-        subtitle="Publish properties, manage availability and keep your listings updated."
+        title="Provider Portal"
+        subtitle="Manage your provider profile, property listings and incoming customer enquiries from one place."
       />
 
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50 p-5">
+        <div>
+          <p className="text-sm font-bold text-indigo-900">Welcome, {providerProfile.contactName || user?.name || "Provider"}</p>
+          <p className="mt-1 text-xs text-indigo-700">Your provider workspace is ready. Changes are saved in this browser demo.</p>
+        </div>
+        <span className="rounded-full bg-white px-3 py-2 text-xs font-bold text-indigo-700">Provider workspace</span>
+      </div>
+
       {/* Statistics */}
-      <div className="mb-10 grid gap-5 sm:grid-cols-3">
+      <div className="mb-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
 
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
           <p className="text-sm font-medium text-gray-500">Total Listings</p>
@@ -1979,8 +2006,67 @@ const ProviderPage = () => {
             {unavailableCount}
           </h3>
         </div>
-
+        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+          <p className="text-sm font-medium text-gray-500">Customer Requests</p>
+          <h3 className="mt-3 text-3xl font-extrabold text-indigo-600">{requests.length}</h3>
+          <p className="mt-1 text-xs text-gray-400">{requests.filter(item => (item.status || "Pending") === "Pending").length} pending</p>
+        </div>
       </div>
+
+      {/* Provider Profile */}
+      <section className="mb-10 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-7">
+        <div className="mb-5">
+          <h2 className="text-xl font-extrabold text-gray-900">Provider Profile</h2>
+          <p className="mt-1 text-sm text-gray-500">Keep your business and contact information up to date.</p>
+        </div>
+        <form onSubmit={saveProviderProfile} className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label className="text-sm font-semibold">Business / provider name</label>
+            <input value={providerProfile.businessName} onChange={e => setProviderProfile(old => ({ ...old, businessName: e.target.value }))} placeholder="e.g. Sharma Properties" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" />
+          </div>
+          <div>
+            <label className="text-sm font-semibold">Contact person *</label>
+            <input required value={providerProfile.contactName} onChange={e => setProviderProfile(old => ({ ...old, contactName: e.target.value }))} placeholder={user?.name || "Your full name"} className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" />
+          </div>
+          <div>
+            <label className="text-sm font-semibold">Email address *</label>
+            <input required type="email" value={providerProfile.email} onChange={e => setProviderProfile(old => ({ ...old, email: e.target.value }))} placeholder={user?.email || "provider@example.com"} className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" />
+          </div>
+          <div>
+            <label className="text-sm font-semibold">Phone number</label>
+            <input type="tel" value={providerProfile.phone} onChange={e => setProviderProfile(old => ({ ...old, phone: e.target.value }))} placeholder="Your contact number" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" />
+          </div>
+          <div className="sm:col-span-2"><Button type="submit">Save Provider Profile</Button></div>
+        </form>
+      </section>
+
+      {/* Customer Requests */}
+      <section className="mb-10 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-7">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="text-xl font-extrabold text-gray-900">Customer Requests</h2><p className="mt-1 text-sm text-gray-500">Review property visit enquiries and update their status.</p></div>
+          <span className="rounded-full bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700">{requests.length} total</span>
+        </div>
+        {requests.length ? (
+          <div className="space-y-3">
+            {requests.map(request => (
+              <article key={request.id} className="flex flex-col gap-4 rounded-xl border border-gray-100 p-4 md:flex-row md:items-center md:justify-between">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-gray-900">{request.title || "Property enquiry"}</h3><span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${(request.status || "Pending") === "Pending" ? "bg-amber-50 text-amber-700" : (request.status === "Accepted" ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-600")}`}>{request.status || "Pending"}</span></div>
+                  <p className="mt-1 text-sm text-gray-500">{request.customerName || "Customer"} {request.customerEmail ? `· ${request.customerEmail}` : ""}</p>
+                  <p className="mt-1 text-xs text-gray-400">{request.location || request.kind || "Property visit"} · {request.date || "Date not available"}</p>
+                </div>
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  <button type="button" onClick={() => updateCustomerRequestStatus(request.id, "Accepted")} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700">Accept</button>
+                  <button type="button" onClick={() => updateCustomerRequestStatus(request.id, "Declined")} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Decline</button>
+                  <button type="button" onClick={() => updateCustomerRequestStatus(request.id, "Completed")} className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50">Complete</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl bg-gray-50 px-5 py-10 text-center"><CalendarDays size={30} className="mx-auto text-gray-400" /><p className="mt-3 font-bold text-gray-800">No customer requests yet</p><p className="mt-1 text-sm text-gray-500">New property visit enquiries will appear here.</p></div>
+        )}
+      </section>
 
       {/* Add / Edit Form */}
       <section
@@ -2248,7 +2334,7 @@ const ProviderPage = () => {
           </nav>
 
           <div className="hidden items-center gap-3 md:flex">
-            <button onClick={() => navigate("provider")} className="text-sm font-semibold text-gray-600 hover:text-indigo-600">List your property</button>
+            <button onClick={() => navigate("provider")} className="text-sm font-semibold text-gray-600 hover:text-indigo-600">Provider Portal</button>
             {user ? (
               <>
                 <button onClick={() => navigate("dashboard")} className="flex items-center gap-2 rounded-xl bg-indigo-50 px-4 py-2.5 text-sm font-bold text-indigo-700"><User size={16} />{user.name.split(" ")[0]}</button>
@@ -2272,7 +2358,7 @@ const ProviderPage = () => {
             {navItems.map(([label, target]) => (
               <button key={target} onClick={() => navigate(target)} className="block w-full border-b py-3 text-left text-sm font-semibold">{label}</button>
             ))}
-            <button onClick={() => navigate("provider")} className="block w-full py-3 text-left text-sm font-semibold">List your property</button>
+            <button onClick={() => navigate("provider")} className="block w-full py-3 text-left text-sm font-semibold">Provider Portal</button>
             <button onClick={() => navigate(user ? "dashboard" : "auth")} className="mt-2 w-full rounded-xl bg-indigo-600 py-3 font-bold text-white">{user ? "My dashboard" : "Login / Register"}</button>
           </div>
         )}
@@ -2305,7 +2391,7 @@ const ProviderPage = () => {
             <h3 className="font-bold text-white">Your account</h3>
             <button onClick={() => navigate("dashboard")} className="mt-3 block text-sm text-gray-400 hover:text-white">Dashboard</button>
             <button onClick={() => navigate("auth")} className="mt-3 block text-sm text-gray-400 hover:text-white">Login / Register</button>
-            <button onClick={() => navigate("provider")} className="mt-3 block text-sm text-gray-400 hover:text-white">Partner portal</button>
+            <button onClick={() => navigate("provider")} className="mt-3 block text-sm text-gray-400 hover:text-white">Provider Portal</button>
           </div>
           <div>
             <h3 className="font-bold text-white">Made for urban living</h3>
