@@ -110,6 +110,4 @@ Backend development and full-stack integration are planned for a future phase.
 
 ---
 
-Developed as a university mini project.
-
 **Livora – Making Urban Living Simpler.**
