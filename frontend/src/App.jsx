@@ -50,9 +50,9 @@ const initialGroups = [
 ];
 
 const demoAccounts = [
-  { id: "provider-homes", name: "Dwello Homes", email: "homes@dwello.demo", password: "Homes@123", role: "provider" },
-  { id: "provider-appliances", name: "Dwello Appliances", email: "appliances@dwello.demo", password: "Appliances@123", role: "provider" },
-  { id: "provider-services", name: "Dwello Services", email: "services@dwello.demo", password: "Services@123", role: "provider" }
+  { id: "provider-homes", name: "Livora Homes", email: "homes@Livora.demo", password: "Homes@123", role: "provider" },
+  { id: "provider-appliances", name: "Livora Appliances", email: "appliances@Livora.demo", password: "Appliances@123", role: "provider" },
+  { id: "provider-services", name: "Livora Services", email: "services@Livora.demo", password: "Services@123", role: "provider" }
 ];
 
 const readStore = (key, fallback) => {
@@ -77,9 +77,9 @@ function App() {
   const [properties, setProperties] = useState(() => readStore("dwello-properties", initialProperties).map(property => ({
     ...property,
     providerId: property.providerId || "provider-homes",
-    providerName: property.providerName || "Dwello Homes"
+    providerName: property.providerName || "Livora Homes"
   })));
-  const [applianceListings, setApplianceListings] = useState(() => readStore("dwello-appliances", appliances).map(item => ({ ...item, providerId: item.providerId || "provider-appliances", providerName: item.providerName || "Dwello Appliances" })));
+  const [applianceListings, setApplianceListings] = useState(() => readStore("dwello-appliances", appliances).map(item => ({ ...item, providerId: item.providerId || "provider-appliances", providerName: item.providerName || "Livora Appliances" })));
 const [serviceListings, setServiceListings] = useState(() => {
   const savedServices = readStore("dwello-services", services);
 
@@ -91,7 +91,7 @@ const [serviceListings, setServiceListings] = useState(() => {
   return validServices.map(item => ({
     ...item,
     providerId: item.providerId || "provider-services",
-    providerName: item.providerName || "Dwello Services"
+    providerName: item.providerName || "Livora Services"
   }));
 });  const [favorites, setFavorites] = useState(() => readStore("dwello-favorites", []));
   const [bookings, setBookings] = useState(() => {
@@ -102,7 +102,7 @@ const [serviceListings, setServiceListings] = useState(() => {
         ...request,
         kind: request.kind || "Property visit",
         providerId: request.providerId || "provider-homes",
-        providerName: request.providerName || "Dwello Homes",
+        providerName: request.providerName || "Livora Homes",
         customerId: request.customerId || "legacy-customer"
       }));
     return [...savedBookings, ...legacyVisits];
@@ -201,20 +201,20 @@ const [serviceListings, setServiceListings] = useState(() => {
   if (kind === "Property visit") {
     return {
       id: item.providerId || "provider-homes",
-      name: item.providerName || "Dwello Homes"
+      name: item.providerName || "Livora Homes"
     };
   }
 
   if (kind === "Appliance rental") {
     return {
       id: item.providerId || "provider-appliances",
-      name: item.providerName || "Dwello Appliances"
+      name: item.providerName || "Livora Appliances"
     };
   }
 
   return {
     id: item.providerId || "provider-services",
-    name: item.providerName || "Dwello Services"
+    name: item.providerName || "Livora Services"
   };
 };
 
@@ -318,14 +318,14 @@ const addListing = e => {
     id: createId(),
     ...listingForm,
     providerId: user?.id || "provider-homes",
-    providerName: user?.name || "Dwello Homes",
+    providerName: user?.name || "Livora Homes",
     price: Number(listingForm.price),
     image: listingForm.image.trim() ||
       "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900",
     beds: 1,
     rating: 5,
     available: true,
-    description: "New property listed on Dwello."
+    description: "New property listed on Livora."
   };
 
   setProperties(old => [newListing, ...old]);
@@ -947,7 +947,7 @@ const ServiceCard = ({ item }) => {
       </section>
 
       <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
-        <SectionTitle eyebrow="Everything you need" title="One platform. Every essential." subtitle="From finding a place to settling into your new home, Dwello makes the entire journey simpler." />
+        <SectionTitle eyebrow="Everything you need" title="One platform. Every essential." subtitle="From finding a place to settling into your new home, Livora makes the entire journey simpler." />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[
             [Home, "Find a home", "Flats, rooms and PGs", "properties", "bg-[#E5F3F0] text-[var(--dwello-secondary)]"],
@@ -1004,7 +1004,7 @@ const ServiceCard = ({ item }) => {
       <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
         <div className="rounded-3xl bg-gradient-to-r from-[var(--dwello-secondary-dark)] to-[var(--dwello-primary-dark)] px-6 py-14 text-center text-white">
           <h2 className="text-3xl font-extrabold">Make your next move a better one.</h2>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-[#E5F3F0]">Your new city is waiting. Let Dwello take care of the essentials.</p>
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-[#E5F3F0]">Your new city is waiting. Let Livora take care of the essentials.</p>
           <Button onClick={() => navigate("auth")} variant="outline" className="mt-7">Get started <ArrowRight className="ml-2 inline" size={16} /></Button>
         </div>
       </section>
@@ -1387,7 +1387,7 @@ const ServicesPage = () => {
                 ...item,
                 name: item.name || "Home Service",
                 category: item.category || "Other",
-                description: item.description || "Professional home service available on Dwello.",
+                description: item.description || "Professional home service available on Livora.",
                 price: Number(item.price) || 0,
                 rating: Number(item.rating) || 5
               }}
@@ -1867,7 +1867,7 @@ const ServicesPage = () => {
   const AuthPage = () => (
     <main className="mx-auto grid max-w-5xl gap-8 px-5 py-14 md:grid-cols-2 md:items-center">
       <div>
-        <p className="text-xs font-bold uppercase tracking-widest text-[var(--dwello-secondary)]">Welcome to Dwello</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-[var(--dwello-secondary)]">Welcome to Livora</p>
         <h1 className="mt-4 text-4xl font-extrabold">Your new city starts here.</h1>
         <p className="mt-4 leading-7 text-[var(--dwello-muted)]">Sign in or create an account to manage your home, bookings and shared expenses.</p>
         <div className="mt-8 space-y-4 text-sm text-[var(--dwello-muted)]">
@@ -1898,9 +1898,9 @@ const ServicesPage = () => {
         <label className="mt-5 block text-sm font-semibold">Password</label>
         <input name="password" type="password" required minLength="8" placeholder="At least 8 characters" className="mt-2 w-full rounded-xl border px-4 py-3 text-sm" />
         <Button type="submit" className="mt-7 w-full">
-          {authMode === "login" ? "Login to Dwello" : "Create account"} <ArrowRight className="ml-2 inline" size={17} />
+          {authMode === "login" ? "Login to Livora" : "Create account"} <ArrowRight className="ml-2 inline" size={17} />
         </Button>
-        <p className="mt-4 text-center text-xs text-[#A99578]">Demo only: accounts are saved in this browser. Provider demo: homes@dwello.demo / Homes@123.</p>
+        <p className="mt-4 text-center text-xs text-[#A99578]">Demo only: accounts are saved in this browser. Provider demo: homes@Livora.demo / Homes@123.</p>
       </form>
     </main>
   );
@@ -1942,7 +1942,7 @@ const recentActivity = [
         <section className="overflow-hidden rounded-3xl bg-gradient-to-r from-[var(--dwello-secondary-dark)] via-[var(--dwello-secondary)] to-[var(--dwello-primary-dark)] p-7 text-white shadow-lg sm:p-10">
           <div className="flex flex-col justify-between gap-7 md:flex-row md:items-center">
             <div className="max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-[.2em] text-[#CDEBE5]">Your Dwello dashboard</p>
+              <p className="text-xs font-bold uppercase tracking-[.2em] text-[#CDEBE5]">Your Livora dashboard</p>
               <h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">Welcome back, {user?.name?.split(" ")[0] || "there"}!</h1>
               <p className="mt-3 max-w-xl text-sm leading-7 text-[#E5F3F0]">Keep track of your home search, bookings and shared household expenses — all from one place.</p>
               <div className="mt-6 flex flex-wrap gap-3">
@@ -1952,8 +1952,8 @@ const recentActivity = [
             </div>
             <div className="min-w-0 rounded-2xl border border-white/15 bg-[var(--dwello-surface)]/10 p-5 backdrop-blur sm:min-w-[245px]">
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--dwello-surface)]/15 text-xl font-extrabold">{(user?.name || "D").charAt(0).toUpperCase()}</div>
-              <p className="mt-4 font-bold">{user?.name || "Dwello User"}</p>
-              <p className="mt-1 break-all text-sm text-[#E5F3F0]">{user?.email || "Welcome to Dwello"}</p>
+              <p className="mt-4 font-bold">{user?.name || "Livora User"}</p>
+              <p className="mt-1 break-all text-sm text-[#E5F3F0]">{user?.email || "Welcome to Livora"}</p>
               <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-100"><span className="h-2 w-2 rounded-full bg-emerald-300" /> Account active</span>
             </div>
           </div>
@@ -1994,7 +1994,7 @@ const recentActivity = [
 
           <div className="rounded-2xl border border-[var(--dwello-border)] bg-[var(--dwello-surface)] p-6 shadow-sm">
             <h2 className="text-lg font-extrabold text-[var(--dwello-text)]">Quick actions</h2>
-            <p className="mt-1 text-sm text-[var(--dwello-muted)]">Jump back into Dwello.</p>
+            <p className="mt-1 text-sm text-[var(--dwello-muted)]">Jump back into Livora.</p>
             <div className="mt-5 space-y-3">
               {[
                 [Building2, "Find a home", "properties"],
@@ -2038,7 +2038,7 @@ const recentActivity = [
 
           <div className="rounded-2xl border border-[var(--dwello-border)] bg-[var(--dwello-surface)] p-6 shadow-sm">
             <div className="flex items-center justify-between gap-3">
-              <div><h2 className="text-lg font-extrabold text-[var(--dwello-text)]">Recent activity</h2><p className="mt-1 text-sm text-[var(--dwello-muted)]">Your latest actions on Dwello.</p></div>
+              <div><h2 className="text-lg font-extrabold text-[var(--dwello-text)]">Recent activity</h2><p className="mt-1 text-sm text-[var(--dwello-muted)]">Your latest actions on Livora.</p></div>
               <span className="rounded-full bg-[var(--dwello-sand)] px-3 py-1 text-xs font-semibold text-[var(--dwello-muted)]">Latest 5</span>
             </div>
             {recentActivity.length ? (
@@ -2052,7 +2052,7 @@ const recentActivity = [
                   </div>
                 ))}
               </div>
-            ) : <Empty title="Nothing to show yet" text="Your bookings and expenses will appear here as you use Dwello." />}
+            ) : <Empty title="Nothing to show yet" text="Your bookings and expenses will appear here as you use Livora." />}
           </div>
         </section>
 
@@ -2116,7 +2116,7 @@ const ProviderPage = () => {
     if (!catalogForm.name.trim() || !catalogForm.category.trim() || Number(catalogForm.price) <= 0) return notify("Enter valid catalogue details");
     const item = {
       id: createId(), name: catalogForm.name.trim(), category: catalogForm.category.trim(),
-      price: Number(catalogForm.price), description: catalogForm.description.trim() || "Available on Dwello.",
+      price: Number(catalogForm.price), description: catalogForm.description.trim() || "Available on Livora.",
       image: catalogForm.image.trim() || "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=800",
       providerId: user.id, providerName: providerProfile.businessName || user.name,
       ...(catalogForm.kind === "service" ? { rating: 5, icon: Wrench } : {})
@@ -2480,7 +2480,7 @@ const ProviderPage = () => {
         <h3 className="font-bold text-[var(--dwello-text)]">Partner benefits</h3>
         <p className="mt-2 text-sm leading-6 text-[var(--dwello-secondary-dark)]">
           Showcase your property to people looking for accommodation.
-          Manage your listings and availability directly through Dwello.
+          Manage your listings and availability directly through Livora.
           This is a frontend demo portal; real provider verification and
           listing moderation will be implemented with the backend.
         </p>
@@ -2497,7 +2497,7 @@ const ProviderPage = () => {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
           <button onClick={() => navigate("home")} className="flex items-center gap-2">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--dwello-primary)] text-white"><Home size={22} /></span>
-            <span className="text-2xl font-extrabold tracking-tight">dwello<span className="text-[var(--dwello-secondary)]">.</span></span>
+            <span className="text-2xl font-extrabold tracking-tight">livora<span className="text-[var(--dwello-secondary)]">.</span></span>
           </button>
 
           <nav className="hidden items-center gap-6 lg:flex">
@@ -2553,7 +2553,7 @@ const ProviderPage = () => {
       <footer className="bg-[#28241F] px-5 py-12 text-[#D8CDBB]">
         <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-2 lg:grid-cols-4">
           <div>
-            <button onClick={() => navigate("home")} className="text-2xl font-extrabold text-white">dwello<span className="text-[#72C3B9]">.</span></button>
+            <button onClick={() => navigate("home")} className="text-2xl font-extrabold text-white">livora<span className="text-[#72C3B9]">.</span></button>
             <p className="mt-4 max-w-xs text-sm leading-7 text-[#A99578]">Making urban living simpler, one move at a time.</p>
           </div>
           <div>
@@ -2575,7 +2575,7 @@ const ProviderPage = () => {
           </div>
         </div>
         <div className="mx-auto mt-10 max-w-7xl border-t border-[#51483D] pt-6 text-center text-xs text-[var(--dwello-muted)]">
-          © 2026 Dwello. University project demo. All rights reserved.
+          © 2026 Livora. University project demo. All rights reserved.
         </div>
       </footer>
 
